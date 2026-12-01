@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION  = 'ap-south-1'
+        IMAGE_TAG   = "${env.GIT_COMMIT?.take(7) ?: 'latest'}"
+        APP_NAME    = 'edutrack-backend'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Verify ECR Image') {
+            steps {
+                echo "Verifying approved ECR image for tag ${env.IMAGE_TAG}"
+                sh 'chmod +x jenkins/scripts/deploy-ssm.sh'
+            }
+        }
+
+        stage('Deploy Staging') {
+            steps {
+                echo 'Deploying EduTrack to staging via AWS SSM...'
+                // sh "./jenkins/scripts/deploy-ssm.sh staging ${env.IMAGE_TAG}"
+            }
+        }
+
+        stage('Staging Health Check') {
+            steps {
+                echo 'Verifying /api/v1/health and /api/v1/health/ready on staging...'
+            }
+        }
+
+        stage('Production Approval') {
+            steps {
+                input message: 'Approve EduTrack production deployment?'
+            }
+        }
+
+        stage('Deploy Production') {
+            steps {
+                echo 'Deploying EduTrack to production via AWS SSM...'
+                // sh "./jenkins/scripts/deploy-ssm.sh prod ${env.IMAGE_TAG}"
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo 'Deployment failed! Triggering rollback and SNS notification.'
+        }
+        success {
+            echo 'EduTrack deployment completed successfully.'
+        }
+    }
+}

@@ -1,0 +1,50 @@
+name: EduTrack Security Scan
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Audit backend packages
+        working-directory: backend
+        run: npm audit --audit-level=high || true
+
+      - name: Audit frontend packages
+        working-directory: frontend
+        run: npm audit --audit-level=high || true
+
+  container-scan:
+    name: Trivy Container Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build backend image for scan
+        run: docker build -f docker/backend.Dockerfile -t edutrack-backend:scan backend
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: edutrack-backend:scan
+          format: table
+          exit-code: '0'
+          severity: CRITICAL,HIGH

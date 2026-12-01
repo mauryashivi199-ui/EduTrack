@@ -1,0 +1,46 @@
+name: EduTrack Release to ECR
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  publish-ecr:
+    name: Build & Push Images to AWS ECR (OIDC)
+    runs-on: ubuntu-latest
+    if: vars.AWS_ROLE_ARN != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push backend image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -f docker/backend.Dockerfile -t $REGISTRY/edutrack-backend:${{ github.sha }} backend
+          docker push $REGISTRY/edutrack-backend:${{ github.sha }}
+
+      - name: Build and push frontend image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          docker build -f docker/frontend.Dockerfile -t $REGISTRY/edutrack-frontend:${{ github.sha }} frontend
+          docker push $REGISTRY/edutrack-frontend:${{ github.sha }}

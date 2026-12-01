@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: edutrack-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-edutrack_db}
+      POSTGRES_USER: ${POSTGRES_USER:-edutrack_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - edutrack_pgdata:/var/lib/postgresql/data
+      - ../database/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../database/schema/02_rls_policies.sql:/docker-entrypoint-initdb.d/02_rls_policies.sql:ro
+      - ../database/seeds/01_seed_core.sql:/docker-entrypoint-initdb.d/03_seed_core.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-edutrack_app} -d ${POSTGRES_DB:-edutrack_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/backend.Dockerfile
+    container_name: edutrack-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-edutrack_app}:${POSTGRES_PASSWORD:-change_me_local_only}@postgres:5432/${POSTGRES_DB:-edutrack_db}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace_with_256bit_secret_for_local_dev}
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../docker/frontend.Dockerfile
+    container_name: edutrack-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  edutrack_pgdata:

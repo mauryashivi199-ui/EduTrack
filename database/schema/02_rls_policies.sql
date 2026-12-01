@@ -1,0 +1,68 @@
+-- ============================================================================
+-- EduTrack PostgreSQL Row-Level Security (RLS) Policies
+-- Requires transaction-local settings:
+--   SET LOCAL app.current_institution_id = '<uuid>';
+--   SET LOCAL app.current_user_role = 'institution_admin' | 'faculty' | 'student' | 'super_admin';
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION current_tenant_id() RETURNS UUID AS $$
+BEGIN
+    RETURN NULLIF(current_setting('app.current_institution_id', true), '')::UUID;
+EXCEPTION
+    WHEN invalid_text_representation THEN
+        RETURN NULL;
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+CREATE OR REPLACE FUNCTION is_super_admin() RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN COALESCE(current_setting('app.current_user_role', true), '') = 'super_admin';
+END;
+$$ LANGUAGE plpgsql STABLE;
+
+DO $$
+DECLARE
+    tbl TEXT;
+    tenant_tables TEXT[] := ARRAY[
+        'subscriptions',
+        'users',
+        'user_roles',
+        'refresh_tokens',
+        'departments',
+        'academic_sessions',
+        'courses',
+        'classes',
+        'sections',
+        'subjects',
+        'students',
+        'student_enrollments',
+        'faculty',
+        'faculty_subjects',
+        'attendance_sessions',
+        'attendance_records',
+        'exams',
+        'exam_results',
+        'assignments',
+        'submissions',
+        'timetables',
+        'timetable_entries',
+        'fee_structures',
+        'student_fees',
+        'payments',
+        'notifications',
+        'notification_preferences',
+        'audit_logs'
+    ];
+BEGIN
+    FOREACH tbl IN ARRAY tenant_tables LOOP
+        EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY;', tbl);
+        EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY;', tbl);
+        EXECUTE format('DROP POLICY IF EXISTS tenant_isolation_policy ON %I;', tbl);
+        EXECUTE format(
+            'CREATE POLICY tenant_isolation_policy ON %I
+             USING (is_super_admin() OR institution_id = current_tenant_id())
+             WITH CHECK (is_super_admin() OR institution_id = current_tenant_id());',
+            tbl
+        );
+    END LOOP;
+END $$;
