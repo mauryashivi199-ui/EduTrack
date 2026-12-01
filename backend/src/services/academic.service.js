@@ -101,3 +101,48 @@ export async function createSubject({ tenantId, role, courseId, name, code, cred
     return res.rows[0];
   });
 }
+
+export async function listClassesAndSections({ tenantId, role }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `SELECT sec.id AS section_id, sec.name AS section_name,
+              cls.id AS class_id, cls.name AS class_name, cls.semester_or_year,
+              c.id AS course_id, c.name AS course_name, c.code AS course_code,
+              d.code AS department_code, d.name AS department_name
+       FROM sections sec
+       JOIN classes cls ON cls.id = sec.class_id
+       JOIN courses c ON c.id = cls.course_id
+       JOIN departments d ON d.id = c.department_id
+       ORDER BY d.code ASC, cls.semester_or_year ASC, sec.name ASC`
+    );
+    return res.rows;
+  });
+}
+
+export async function createClassSection({
+  tenantId,
+  role,
+  courseId,
+  className,
+  semesterOrYear,
+  sectionName,
+}) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const clsRes = await client.query(
+      `INSERT INTO classes (institution_id, course_id, name, semester_or_year)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (institution_id, course_id, name)
+       DO UPDATE SET semester_or_year = EXCLUDED.semester_or_year
+       RETURNING id`,
+      [tenantId, courseId, className, semesterOrYear]
+    );
+
+    const secRes = await client.query(
+      `INSERT INTO sections (institution_id, class_id, name)
+       VALUES ($1, $2, $3)
+       RETURNING id, class_id, name`,
+      [tenantId, clsRes.rows[0].id, sectionName]
+    );
+    return secRes.rows[0];
+  });
+}

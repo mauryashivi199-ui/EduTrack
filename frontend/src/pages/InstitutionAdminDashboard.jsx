@@ -3,9 +3,11 @@ import {
   Bell,
   BookOpen,
   Calendar,
+  ClipboardCheck,
   CreditCard,
   FileSpreadsheet,
   GraduationCap,
+  Layers,
   LayoutDashboard,
   Users,
 } from 'lucide-react';
@@ -13,6 +15,15 @@ import DashboardLayout from '../components/DashboardLayout.jsx';
 import { AttendanceTrendChart, HorizontalBarChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+
+const DAY_NAMES = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+};
 
 const WEEKLY_ATTENDANCE = [
   { label: 'Mon', value: 86 },
@@ -29,25 +40,33 @@ export default function InstitutionAdminDashboard() {
   const [profile, setProfile] = useState(null);
   const [overview, setOverview] = useState(null);
   const [departments, setDepartments] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [sections, setSections] = useState([]);
   const [students, setStudents] = useState([]);
   const [faculty, setFaculty] = useState([]);
+  const [attendanceSummary, setAttendanceSummary] = useState([]);
   const [exams, setExams] = useState([]);
   const [fees, setFees] = useState([]);
   const [timetable, setTimetable] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   const [deptForm, setDeptForm] = useState({ name: '', code: '' });
   const [studentForm, setStudentForm] = useState({
     name: '',
     email: '',
     password: '',
+    departmentId: '',
     enrollmentNumber: '',
   });
   const [facultyForm, setFacultyForm] = useState({
     name: '',
     email: '',
     password: '',
+    departmentId: '',
     employeeCode: '',
     designation: 'Assistant Professor',
   });
@@ -58,12 +77,15 @@ export default function InstitutionAdminDashboard() {
   const loadAll = async () => {
     const reqOpts = { token: accessToken, institutionId: targetInstitutionId };
     try {
-      const [prof, ov, dept, stu, fac, ex, fe, tt, notif] = await Promise.all([
+      const [prof, ov, dept, crs, sec, stu, fac, att, ex, fe, tt, notif] = await Promise.all([
         apiRequest('/institutions/current', reqOpts),
         apiRequest('/analytics/overview', reqOpts),
         apiRequest('/academic/departments', reqOpts),
+        apiRequest('/academic/courses', reqOpts),
+        apiRequest('/academic/sections', reqOpts),
         apiRequest('/students', reqOpts),
         apiRequest('/faculty', reqOpts),
+        apiRequest('/attendance/summary', reqOpts),
         apiRequest('/exams', reqOpts),
         apiRequest('/fees/student-fees', reqOpts),
         apiRequest('/timetable', reqOpts),
@@ -72,8 +94,11 @@ export default function InstitutionAdminDashboard() {
       setProfile(prof.institution);
       setOverview(ov.overview);
       setDepartments(dept.departments || []);
+      setCourses(crs.courses || []);
+      setSections(sec.sections || []);
       setStudents(stu.students || []);
       setFaculty(fac.faculty || []);
+      setAttendanceSummary(Array.isArray(att.summary) ? att.summary : []);
       setExams(ex.exams || []);
       setFees(fe.studentFees || []);
       setTimetable(tt.entries || []);
@@ -90,6 +115,7 @@ export default function InstitutionAdminDashboard() {
   const handleCreateDepartment = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
     try {
       await apiRequest('/academic/departments', {
         method: 'POST',
@@ -98,6 +124,7 @@ export default function InstitutionAdminDashboard() {
         body: deptForm,
       });
       setDeptForm({ name: '', code: '' });
+      setSuccessMsg('Department created successfully.');
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -107,14 +134,19 @@ export default function InstitutionAdminDashboard() {
   const handleCreateStudent = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
     try {
       await apiRequest('/students', {
         method: 'POST',
         token: accessToken,
         institutionId: targetInstitutionId,
-        body: studentForm,
+        body: {
+          ...studentForm,
+          departmentId: studentForm.departmentId || null,
+        },
       });
-      setStudentForm({ name: '', email: '', password: '', enrollmentNumber: '' });
+      setStudentForm({ name: '', email: '', password: '', departmentId: '', enrollmentNumber: '' });
+      setSuccessMsg('Student enrolled successfully.');
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -124,20 +156,26 @@ export default function InstitutionAdminDashboard() {
   const handleCreateFaculty = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
     try {
       await apiRequest('/faculty', {
         method: 'POST',
         token: accessToken,
         institutionId: targetInstitutionId,
-        body: facultyForm,
+        body: {
+          ...facultyForm,
+          departmentId: facultyForm.departmentId || null,
+        },
       });
       setFacultyForm({
         name: '',
         email: '',
         password: '',
+        departmentId: '',
         employeeCode: '',
         designation: 'Assistant Professor',
       });
+      setSuccessMsg('Faculty member added successfully.');
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -159,6 +197,30 @@ export default function InstitutionAdminDashboard() {
     }
   };
 
+  const handleRecordPayment = async (feeRow) => {
+    const remaining = Number(feeRow.amount_due) - Number(feeRow.amount_paid);
+    if (remaining <= 0) return;
+    setError('');
+    setSuccessMsg('');
+    try {
+      await apiRequest('/fees/payments', {
+        method: 'POST',
+        token: accessToken,
+        institutionId: targetInstitutionId,
+        body: {
+          studentFeeId: feeRow.id,
+          amount: remaining,
+          paymentMethod: 'UPI / Portal',
+          transactionRef: `TXN-${Date.now()}`,
+        },
+      });
+      setSuccessMsg(`Recorded ₹${remaining} payment for ${feeRow.student_name}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleSendNotice = async (e) => {
     e.preventDefault();
     setError('');
@@ -170,6 +232,7 @@ export default function InstitutionAdminDashboard() {
         body: noticeForm,
       });
       setNoticeForm({ title: '', message: '' });
+      setSuccessMsg('Announcement broadcasted.');
       await loadAll();
     } catch (err) {
       setError(err.message);
@@ -177,32 +240,51 @@ export default function InstitutionAdminDashboard() {
   };
 
   const activeSlug = profile?.slug || inspectInstitution?.slug || institutionSlug || 'mgimt';
-  const activeName = profile?.name || inspectInstitution?.name || 'MGIMT College, Lucknow';
+  const activeName =
+    profile?.name || inspectInstitution?.name || 'M.G. Institute of Management & Technology (MGIMT)';
+
   const deptBars = (overview?.departmentBreakdown || []).map((d) => ({
     label: `${d.code} — ${d.name}`,
     value: d.student_count,
   }));
 
+  const filteredStudents = students.filter((st) => {
+    const matchesDept =
+      deptFilter === 'ALL' ||
+      departments.find((d) => d.id === st.department_id)?.code === deptFilter;
+    const q = searchTerm.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      st.name.toLowerCase().includes(q) ||
+      st.enrollment_number.toLowerCase().includes(q) ||
+      st.email.toLowerCase().includes(q);
+    return matchesDept && matchesQuery;
+  });
+
+  const lowAttendance = attendanceSummary.filter((row) => row.total_sessions > 0 && row.percentage < 75);
+
   return (
     <DashboardLayout
       title={activeName}
-      subtitle="Institution Admin Portal · Departments, Students, Faculty, Exams & Fees"
+      subtitle="Institution Admin Portal · Departments, Sections, Students, Faculty, Exams & Fees"
       institutionSlug={activeSlug}
       institutionName={activeName}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
         { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
-        { id: 'departments', label: 'Departments', icon: <BookOpen size={16} /> },
+        { id: 'departments', label: 'Departments & Sections', icon: <Layers size={16} /> },
         { id: 'students', label: 'Students', icon: <GraduationCap size={16} /> },
         { id: 'faculty', label: 'Faculty', icon: <Users size={16} /> },
-        { id: 'exams', label: 'Exams', icon: <FileSpreadsheet size={16} /> },
+        { id: 'attendance', label: 'Attendance Reports', icon: <ClipboardCheck size={16} /> },
+        { id: 'exams', label: 'Exams & Results', icon: <FileSpreadsheet size={16} /> },
         { id: 'timetable', label: 'Timetable', icon: <Calendar size={16} /> },
         { id: 'fees', label: 'Fee Records', icon: <CreditCard size={16} /> },
         { id: 'notifications', label: 'Announcements', icon: <Bell size={16} /> },
       ]}
     >
       {error && <div className="alert alert--error">{error}</div>}
+      {successMsg && <div className="alert alert--success">{successMsg}</div>}
 
       <div className="stats-grid">
         <div className="stat-card stat-card--accent">
@@ -211,7 +293,7 @@ export default function InstitutionAdminDashboard() {
             <span className="stat-icon stat-icon--indigo"><BookOpen size={18} /></span>
           </div>
           <strong>{overview?.departmentsCount ?? departments.length}</strong>
-          <small>Academic branches</small>
+          <small>{sections.length} active class sections</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -219,7 +301,7 @@ export default function InstitutionAdminDashboard() {
             <span className="stat-icon stat-icon--cyan"><GraduationCap size={18} /></span>
           </div>
           <strong>{overview?.studentsCount ?? students.length}</strong>
-          <small>Tenant-isolated records</small>
+          <small>Isolated via PostgreSQL RLS</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -227,69 +309,200 @@ export default function InstitutionAdminDashboard() {
             <span className="stat-icon stat-icon--amber"><Users size={18} /></span>
           </div>
           <strong>{overview?.facultyCount ?? faculty.length}</strong>
-          <small>Active teaching staff</small>
+          <small>Across CSE, IT, CE, ME, EE</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
             <span>Avg Attendance</span>
-            <span className="stat-icon stat-icon--emerald"><Calendar size={18} /></span>
+            <span className="stat-icon stat-icon--emerald"><ClipboardCheck size={18} /></span>
           </div>
           <strong>{overview?.averageAttendancePct ?? 0}%</strong>
-          <small>AKTU 75% threshold tracked</small>
+          <small>{lowAttendance.length} below 75% alert</small>
         </div>
       </div>
 
       {activeTab === 'overview' && (
-        <div className="charts-grid">
-          <HorizontalBarChart
-            title="Department-Wise Student Distribution"
-            subtitle="Students enrolled per academic branch"
-            items={deptBars}
-            valueSuffix=" students"
-          />
-          <AttendanceTrendChart
-            title="Weekly Campus Attendance"
-            subtitle="Daily attendance consistency across sections"
-            points={WEEKLY_ATTENDANCE}
-          />
-        </div>
+        <>
+          <section className="panel">
+            <div className="panel__header">
+              <div>
+                <h2>Academic Departments</h2>
+                <p className="panel__sub">Click any branch to view students in that department</p>
+              </div>
+            </div>
+            <div className="dept-cards-grid">
+              {(overview?.departmentBreakdown || departments.map((d) => ({ ...d, student_count: 0 }))).map((d) => (
+                <button
+                  key={d.code}
+                  type="button"
+                  className="dept-card"
+                  onClick={() => {
+                    setDeptFilter(d.code);
+                    setActiveTab('students');
+                  }}
+                >
+                  <span className="dept-card__code">{d.code}</span>
+                  <strong>{d.name}</strong>
+                  <small>{d.student_count ?? 0} students enrolled</small>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div className="charts-grid">
+            <HorizontalBarChart
+              title="Department-Wise Student Distribution"
+              subtitle="Live enrollment per engineering & management branch"
+              items={deptBars}
+              valueSuffix=" students"
+            />
+            <AttendanceTrendChart
+              title="Weekly Campus Attendance"
+              subtitle="Daily attendance consistency across sections"
+              points={WEEKLY_ATTENDANCE}
+            />
+          </div>
+        </>
       )}
 
       {activeTab === 'departments' && (
-        <section className="panel">
-          <div className="panel__header">
-            <h2>Departments</h2>
-          </div>
-          <form className="inline-form" onSubmit={handleCreateDepartment}>
-            <input
-              placeholder="Department Name (e.g. Artificial Intelligence)"
-              required
-              value={deptForm.name}
-              onChange={(e) => setDeptForm((p) => ({ ...p, name: e.target.value }))}
-            />
-            <input
-              placeholder="Code (e.g. AIML)"
-              required
-              value={deptForm.code}
-              onChange={(e) => setDeptForm((p) => ({ ...p, code: e.target.value }))}
-            />
-            <button type="submit" className="btn btn--primary">Add Department</button>
-          </form>
-          <ul className="simple-list">
-            {departments.map((d) => (
-              <li key={d.id}>
-                <strong>{d.name}</strong> <code>{d.code}</code>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <>
+          <section className="panel">
+            <div className="panel__header">
+              <div>
+                <h2>Departments ({departments.length})</h2>
+                <p className="panel__sub">CSE, IT, CE, ME, EE, ECE, AIML, MBA &amp; BTE Polytechnic</p>
+              </div>
+            </div>
+            <form className="inline-form" onSubmit={handleCreateDepartment}>
+              <input
+                placeholder="Department Name"
+                required
+                value={deptForm.name}
+                onChange={(e) => setDeptForm((p) => ({ ...p, name: e.target.value }))}
+              />
+              <input
+                placeholder="Code (e.g. CHE)"
+                required
+                value={deptForm.code}
+                onChange={(e) => setDeptForm((p) => ({ ...p, code: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--primary">Add Department</button>
+            </form>
+            <div className="dept-cards-grid">
+              {departments.map((d) => (
+                <div key={d.id} className="dept-card">
+                  <span className="dept-card__code">{d.code}</span>
+                  <strong>{d.name}</strong>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel__header">
+              <div>
+                <h2>Courses Catalog ({courses.length})</h2>
+                <p className="panel__sub">AKTU &amp; BTE degree and diploma programs offered</p>
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Course Code</th>
+                    <th>Program Name</th>
+                    <th>Department</th>
+                    <th>Duration</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courses.map((c) => (
+                    <tr key={c.id}>
+                      <td><code>{c.code}</code></td>
+                      <td><strong>{c.name}</strong></td>
+                      <td>{c.department_name}</td>
+                      <td>{c.duration_years} Years</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel__header">
+              <div>
+                <h2>Class Sections ({sections.length})</h2>
+                <p className="panel__sub">Active semester sections across all branches</p>
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Branch</th>
+                    <th>Course</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sections.map((s) => (
+                    <tr key={s.section_id}>
+                      <td><code>{s.department_code}</code></td>
+                      <td><strong>{s.course_name}</strong></td>
+                      <td>{s.class_name}</td>
+                      <td><span className="pill pill--active">{s.section_name}</span></td>
+                    </tr>
+                  ))}
+                  {sections.length === 0 && (
+                    <tr><td colSpan="4" className="empty-cell">No sections configured yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
       )}
 
       {activeTab === 'students' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Students Directory</h2>
+            <div>
+              <h2>Students Directory ({filteredStudents.length})</h2>
+              <p className="panel__sub">Filter by branch or search by name / AKTU enrollment number</p>
+            </div>
           </div>
+
+          <div className="filter-bar">
+            <div className="filter-pills">
+              <button
+                type="button"
+                className={`filter-pill ${deptFilter === 'ALL' ? 'filter-pill--active' : ''}`}
+                onClick={() => setDeptFilter('ALL')}
+              >
+                All Branches
+              </button>
+              {departments.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`filter-pill ${deptFilter === d.code ? 'filter-pill--active' : ''}`}
+                  onClick={() => setDeptFilter(d.code)}
+                >
+                  {d.code}
+                </button>
+              ))}
+            </div>
+            <input
+              className="search-input"
+              placeholder="Search student or AKTU roll no..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
           <form className="inline-form" onSubmit={handleCreateStudent}>
             <input
               placeholder="Student Name"
@@ -304,6 +517,15 @@ export default function InstitutionAdminDashboard() {
               value={studentForm.email}
               onChange={(e) => setStudentForm((p) => ({ ...p, email: e.target.value }))}
             />
+            <select
+              value={studentForm.departmentId}
+              onChange={(e) => setStudentForm((p) => ({ ...p, departmentId: e.target.value }))}
+            >
+              <option value="">Select Branch</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
+              ))}
+            </select>
             <input
               placeholder="AKTU Enrollment No."
               required
@@ -320,6 +542,7 @@ export default function InstitutionAdminDashboard() {
             />
             <button type="submit" className="btn btn--primary">Enroll Student</button>
           </form>
+
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -332,7 +555,7 @@ export default function InstitutionAdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {students.map((st) => (
+                {filteredStudents.map((st) => (
                   <tr key={st.id}>
                     <td><strong>{st.name}</strong></td>
                     <td><code>{st.enrollment_number}</code></td>
@@ -350,7 +573,7 @@ export default function InstitutionAdminDashboard() {
       {activeTab === 'faculty' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Faculty Directory</h2>
+            <h2>Faculty Directory ({faculty.length})</h2>
           </div>
           <form className="inline-form" onSubmit={handleCreateFaculty}>
             <input
@@ -366,6 +589,15 @@ export default function InstitutionAdminDashboard() {
               value={facultyForm.email}
               onChange={(e) => setFacultyForm((p) => ({ ...p, email: e.target.value }))}
             />
+            <select
+              value={facultyForm.departmentId}
+              onChange={(e) => setFacultyForm((p) => ({ ...p, departmentId: e.target.value }))}
+            >
+              <option value="">Select Branch</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
+              ))}
+            </select>
             <input
               placeholder="Employee Code"
               required
@@ -388,6 +620,7 @@ export default function InstitutionAdminDashboard() {
                 <tr>
                   <th>Name</th>
                   <th>Employee Code</th>
+                  <th>Department</th>
                   <th>Designation</th>
                   <th>Email</th>
                 </tr>
@@ -397,8 +630,46 @@ export default function InstitutionAdminDashboard() {
                   <tr key={f.id}>
                     <td><strong>{f.name}</strong></td>
                     <td><code>{f.employee_code}</code></td>
+                    <td>{f.department_name || 'General'}</td>
                     <td>{f.designation}</td>
                     <td>{f.email}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {activeTab === 'attendance' && (
+        <section className="panel">
+          <div className="panel__header">
+            <div>
+              <h2>Institution Attendance Report</h2>
+              <p className="panel__sub">Students below 75% AKTU requirement are flagged automatically</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>AKTU Enrollment #</th>
+                  <th>Sessions Attended</th>
+                  <th>Percentage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendanceSummary.map((row) => (
+                  <tr key={row.student_id}>
+                    <td><strong>{row.student_name}</strong></td>
+                    <td><code>{row.enrollment_number}</code></td>
+                    <td>{row.attended_sessions} / {row.total_sessions}</td>
+                    <td>
+                      <span className={`pill ${row.percentage >= 75 ? 'pill--active' : 'pill--suspended'}`}>
+                        {row.percentage}%
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -410,7 +681,7 @@ export default function InstitutionAdminDashboard() {
       {activeTab === 'exams' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Examinations</h2>
+            <h2>Examinations &amp; Result Publishing</h2>
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -445,9 +716,6 @@ export default function InstitutionAdminDashboard() {
                     </td>
                   </tr>
                 ))}
-                {exams.length === 0 && (
-                  <tr><td colSpan="5" className="empty-cell">No exams scheduled yet.</td></tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -457,36 +725,25 @@ export default function InstitutionAdminDashboard() {
       {activeTab === 'timetable' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Timetable Schedule</h2>
+            <h2>Weekly Academic Timetable</h2>
           </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Day</th>
-                  <th>Time</th>
-                  <th>Subject</th>
-                  <th>Section</th>
-                  <th>Faculty</th>
-                  <th>Room</th>
-                </tr>
-              </thead>
-              <tbody>
-                {timetable.map((t) => (
-                  <tr key={t.id}>
-                    <td>Day {t.day_of_week}</td>
-                    <td>{t.start_time} - {t.end_time}</td>
-                    <td><strong>{t.subject_name}</strong></td>
-                    <td>{t.section_name}</td>
-                    <td>{t.faculty_name}</td>
-                    <td>{t.room_number || '-'}</td>
-                  </tr>
-                ))}
-                {timetable.length === 0 && (
-                  <tr><td colSpan="6" className="empty-cell">No timetable entries configured yet.</td></tr>
-                )}
-              </tbody>
-            </table>
+          <div className="timetable-grid">
+            {[1, 2, 3, 4, 5, 6].map((day) => {
+              const slots = timetable.filter((t) => t.day_of_week === day);
+              return (
+                <div key={day} className="timetable-day">
+                  <h3>{DAY_NAMES[day]}</h3>
+                  {slots.map((slot) => (
+                    <div key={slot.id} className="timetable-slot">
+                      <span className="slot-time">{slot.start_time} – {slot.end_time}</span>
+                      <strong>{slot.subject_name}</strong>
+                      <small>{slot.faculty_name} · {slot.room_number}</small>
+                    </div>
+                  ))}
+                  {slots.length === 0 && <p className="empty-slot">No classes</p>}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -494,7 +751,7 @@ export default function InstitutionAdminDashboard() {
       {activeTab === 'fees' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Student Fee Records</h2>
+            <h2>Student Fee Ledger</h2>
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -505,6 +762,7 @@ export default function InstitutionAdminDashboard() {
                   <th>Due</th>
                   <th>Paid</th>
                   <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -514,12 +772,26 @@ export default function InstitutionAdminDashboard() {
                     <td>{f.fee_title}</td>
                     <td>₹{f.amount_due}</td>
                     <td>₹{f.amount_paid}</td>
-                    <td><span className={`pill pill--${f.status === 'paid' ? 'active' : 'pending'}`}>{f.status}</span></td>
+                    <td>
+                      <span className={`pill pill--${f.status === 'paid' ? 'active' : 'pending'}`}>
+                        {f.status}
+                      </span>
+                    </td>
+                    <td>
+                      {f.status !== 'paid' ? (
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--primary"
+                          onClick={() => handleRecordPayment(f)}
+                        >
+                          Mark Paid
+                        </button>
+                      ) : (
+                        <span className="muted-text">Cleared</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
-                {fees.length === 0 && (
-                  <tr><td colSpan="5" className="empty-cell">No fee records found.</td></tr>
-                )}
               </tbody>
             </table>
           </div>

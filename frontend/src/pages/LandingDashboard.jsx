@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { GraduationCap } from 'lucide-react';
 import RoleCard from '../components/RoleCard.jsx';
 import InstitutionCrest from '../components/InstitutionCrest.jsx';
 import { AKTU_INSTITUTIONS_META } from '../data/aktuInstitutions.js';
@@ -17,8 +18,8 @@ const ROLES = [
     title: 'Institution Admin',
     scope: 'Tenant Isolated',
     modules: [
-      'Students, Faculty, Departments & Courses',
-      'Timetables, Exams & Fee Management',
+      'CSE, IT, CE, ME, EE, MBA & BTE departments',
+      'Sections, Timetables, Exams & Fee Management',
       'Attendance Reports & Announcements',
     ],
   },
@@ -26,18 +27,18 @@ const ROLES = [
     title: 'Faculty',
     scope: 'Assigned Classes',
     modules: [
-      'Daily attendance & 75% threshold alerts',
-      'Marks entry & assignments',
-      'Student performance & announcements',
+      'Interactive daily attendance marking',
+      'Marks entry & assignments creation',
+      'Student 75% threshold alerts & notices',
     ],
   },
   {
     title: 'Student',
     scope: 'Personal Portal',
     modules: [
-      'Attendance percentage & timetable',
+      'Attendance percentage & weekly timetable',
       'Subject-wise marks & AKTU results',
-      'Assignments, fee status & notifications',
+      'Assignment submission, fees & notifications',
     ],
   },
 ];
@@ -49,13 +50,16 @@ export default function LandingDashboard() {
     <main className="page">
       <header className="hero hero--featured">
         <div className="hero__brand">
-          <InstitutionCrest slug="mgimt" name="MGIMT College, Lucknow" size={64} />
+          <div className="edutrack-logo-mark">
+            <GraduationCap size={32} />
+          </div>
           <div>
-            <p className="eyebrow">Multi-Tenant Cloud ERP · AKTU Lucknow</p>
-            <h1>EduTrack SaaS Platform</h1>
+            <p className="eyebrow">Multi-Tenant Cloud ERP Platform</p>
+            <h1>EduTrack SaaS</h1>
             <p className="subtitle">
-              Centralized multi-institution management for MGIMT Lucknow and partner AKTU colleges —
-              powered by React, Node.js, PostgreSQL Row-Level Security, Docker, and AWS.
+              Centralized multi-institution management built with React, Node.js, PostgreSQL
+              Row-Level Security, Docker, and AWS — serving M.G. Institute of Management &amp;
+              Technology (MGIMT) and AKTU Lucknow campuses.
             </p>
           </div>
         </div>
@@ -70,11 +74,11 @@ export default function LandingDashboard() {
       </header>
 
       <section className="campus-strip">
-        <p className="campus-strip__title">Featured AKTU Lucknow Partner Institutions</p>
+        <p className="campus-strip__title">Onboarded AKTU Lucknow Partner Colleges</p>
         <div className="campus-strip__grid">
           {colleges.map(([slug, meta]) => (
             <div key={slug} className="campus-chip">
-              <InstitutionCrest slug={slug} name={meta.fullName} size={36} />
+              <InstitutionCrest slug={slug} name={meta.fullName} size={42} />
               <div>
                 <strong>{meta.shortName} Lucknow</strong>
                 <span>{meta.aktuCode}</span>

@@ -66,3 +66,18 @@ BEGIN
         );
     END LOOP;
 END $$;
+
+-- Dedicated non-superuser application role so PostgreSQL RLS is strictly enforced
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edutrack_api') THEN
+        CREATE ROLE edutrack_api LOGIN PASSWORD 'change_me_local_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA public TO edutrack_api;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO edutrack_api;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO edutrack_api;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO edutrack_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO edutrack_api;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO edutrack_api;

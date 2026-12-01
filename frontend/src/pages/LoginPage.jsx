@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Lock, Mail, Sparkles } from 'lucide-react';
-import InstitutionCrest from '../components/InstitutionCrest.jsx';
+import { Building2, GraduationCap, Lock, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_PERSONAS } from '../data/aktuInstitutions.js';
 
@@ -53,9 +52,11 @@ export default function LoginPage() {
     <main className="auth-page">
       <div className="auth-card auth-card--wide">
         <div className="auth-brand-row">
-          <InstitutionCrest slug="mgimt" name="MGIMT College, Lucknow" size={52} />
+          <div className="edutrack-logo-mark">
+            <GraduationCap size={28} />
+          </div>
           <div>
-            <p className="eyebrow">AKTU Lucknow · Multi-Tenant SaaS</p>
+            <p className="eyebrow">Multi-Tenant Cloud ERP</p>
             <h1>Sign in to EduTrack</h1>
             <p className="subtitle">Use your college slug (e.g. <code>mgimt</code>) or leave blank for Super Admin.</p>
           </div>
@@ -65,7 +66,7 @@ export default function LoginPage() {
 
         <div className="demo-box">
           <p className="demo-box__title">
-            <Sparkles size={14} /> 1-Click Demo Dashboards (MGIMT Lucknow & AKTU)
+            <Sparkles size={14} /> 1-Click Demo Dashboards (MGIMT Lucknow &amp; Super Admin)
           </p>
           <div className="demo-grid">
             {DEMO_PERSONAS.map((persona) => (

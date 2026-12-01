@@ -1,62 +1,69 @@
 export const AKTU_INSTITUTIONS_META = {
   mgimt: {
     shortName: 'MGIMT',
-    fullName: 'MGIMT College, Lucknow',
+    fullName: 'M.G. Institute of Management & Technology (MGIMT)',
     city: 'Lucknow, Uttar Pradesh',
-    affiliation: 'Affiliated to Dr. A.P.J. Abdul Kalam Technical University (AKTU)',
-    aktuCode: 'AKTU Code: 483',
-    accent: '#4f46e5',
-    secondary: '#f59e0b',
-    badge: 'MG',
+    affiliation: 'Approved by AICTE · Affiliated to Dr. A.P.J. Abdul Kalam Technical University & BTE, Lucknow',
+    aktuCode: 'AKTU Code: 649',
+    bteCode: 'BTE Code: 2288',
+    accent: '#1e3a8a',
+    secondary: '#dc2626',
+    gold: '#eab308',
+    badge: 'MGIMT',
   },
   'iet-lucknow': {
     shortName: 'IET',
     fullName: 'Institute of Engineering & Technology',
     city: 'Sitapur Road, Lucknow',
-    affiliation: 'Constituent College · AKTU Lucknow',
+    affiliation: 'Constituent College · Dr. APJ AKTU, Lucknow',
     aktuCode: 'AKTU Code: 052',
     accent: '#0f766e',
     secondary: '#14b8a6',
+    gold: '#2dd4bf',
     badge: 'IET',
   },
   'bbditm-lko': {
     shortName: 'BBDITM',
     fullName: 'Babu Banarasi Das Institute of Tech & Mgmt',
     city: 'Faizabad Road, Lucknow',
-    affiliation: 'Affiliated to AKTU, Lucknow',
+    affiliation: 'Affiliated to Dr. APJ AKTU, Lucknow',
     aktuCode: 'AKTU Code: 054',
     accent: '#be123c',
     secondary: '#fb7185',
+    gold: '#fda4af',
     badge: 'BBD',
   },
   'srmcem-lko': {
     shortName: 'SRMCEM',
     fullName: 'Shri Ramswaroop Memorial College',
     city: 'Tewari Ganj, Lucknow',
-    affiliation: 'Affiliated to AKTU, Lucknow',
+    affiliation: 'Affiliated to Dr. APJ AKTU, Lucknow',
     aktuCode: 'AKTU Code: 122',
     accent: '#0369a1',
     secondary: '#38bdf8',
+    gold: '#7dd3fc',
     badge: 'SRM',
   },
   'biet-lko': {
     shortName: 'BIET',
     fullName: 'Bansal Institute of Engineering & Tech',
     city: 'Sitapur Road, Lucknow',
-    affiliation: 'Affiliated to AKTU, Lucknow',
+    affiliation: 'Affiliated to Dr. APJ AKTU, Lucknow',
     aktuCode: 'AKTU Code: 422',
     accent: '#7c3aed',
     secondary: '#a78bfa',
+    gold: '#c4b5fd',
     badge: 'BIET',
   },
   'gitm-lko': {
     shortName: 'GITM',
     fullName: 'Goel Institute of Technology & Management',
     city: 'Faizabad Road, Lucknow',
-    affiliation: 'Affiliated to AKTU, Lucknow',
+    affiliation: 'Affiliated to Dr. APJ AKTU, Lucknow',
     aktuCode: 'AKTU Code: 360',
     accent: '#b45309',
-    secondary: '#fbbf24',
+    secondary: '#f59e0b',
+    gold: '#fde68a',
     badge: 'GITM',
   },
 };
@@ -65,7 +72,7 @@ export function getInstitutionMeta(slug, fallbackName = 'Partner Campus') {
   if (slug && AKTU_INSTITUTIONS_META[slug]) {
     return AKTU_INSTITUTIONS_META[slug];
   }
-  const letters = (slug || fallbackName || 'ED').slice(0, 3).toUpperCase();
+  const letters = (slug || fallbackName || 'ED').slice(0, 4).toUpperCase();
   return {
     shortName: letters,
     fullName: fallbackName,
@@ -74,6 +81,7 @@ export function getInstitutionMeta(slug, fallbackName = 'Partner Campus') {
     aktuCode: 'AKTU Partner',
     accent: '#2563eb',
     secondary: '#60a5fa',
+    gold: '#93c5fd',
     badge: letters,
   };
 }
@@ -82,7 +90,7 @@ export const DEMO_PERSONAS = [
   {
     id: 'super_admin',
     label: 'Super Admin',
-    roleTitle: 'Platform Owner',
+    roleTitle: 'EduTrack Platform',
     institutionSlug: '',
     email: 'superadmin@edutrack.local',
     password: 'Admin@12345',
@@ -91,7 +99,7 @@ export const DEMO_PERSONAS = [
   {
     id: 'institution_admin',
     label: 'MGIMT Admin',
-    roleTitle: 'MGIMT Lucknow',
+    roleTitle: 'MGIMT (AKTU 649)',
     institutionSlug: 'mgimt',
     email: 'admin@mgimt.edu.in',
     password: 'Admin@12345',
@@ -100,7 +108,7 @@ export const DEMO_PERSONAS = [
   {
     id: 'faculty',
     label: 'MGIMT Faculty',
-    roleTitle: 'Prof. Ananya Tiwari',
+    roleTitle: 'Prof. Ananya (CSE)',
     institutionSlug: 'mgimt',
     email: 'faculty@mgimt.edu.in',
     password: 'Admin@12345',

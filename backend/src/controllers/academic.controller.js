@@ -1,9 +1,11 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
+  createClassSection,
   createCourse,
   createDepartment,
   createSession,
   createSubject,
+  listClassesAndSections,
   listCourses,
   listDepartments,
   listSessions,
@@ -64,4 +66,18 @@ export const postSubject = asyncHandler(async (req, res) => {
     ...req.body,
   });
   res.status(201).json({ subject });
+});
+
+export const getSections = asyncHandler(async (req, res) => {
+  const sections = await listClassesAndSections({ tenantId: req.tenantId, role: req.user.role });
+  res.status(200).json({ sections });
+});
+
+export const postSection = asyncHandler(async (req, res) => {
+  const section = await createClassSection({
+    tenantId: req.tenantId,
+    role: req.user.role,
+    ...req.body,
+  });
+  res.status(201).json({ section });
 });

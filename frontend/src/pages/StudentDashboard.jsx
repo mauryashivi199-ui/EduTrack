@@ -5,38 +5,75 @@ import { AttendanceTrendChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const DAY_NAMES = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+};
+
 export default function StudentDashboard() {
   const { accessToken, institutionSlug } = useAuth();
   const [activeTab, setActiveTab] = useState('attendance');
   const [summary, setSummary] = useState({ total_sessions: 0, attended_sessions: 0, percentage: 0 });
   const [results, setResults] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
   const [timetable, setTimetable] = useState([]);
   const [fees, setFees] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [remarksMap, setRemarksMap] = useState({});
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const loadData = async () => {
+    try {
+      const [attRes, exRes, assignRes, subRes, ttRes, feeRes, notifRes] = await Promise.all([
+        apiRequest('/attendance/summary', { token: accessToken }),
+        apiRequest('/exams/results', { token: accessToken }),
+        apiRequest('/assignments', { token: accessToken }),
+        apiRequest('/assignments/submissions', { token: accessToken }),
+        apiRequest('/timetable', { token: accessToken }),
+        apiRequest('/fees/student-fees', { token: accessToken }),
+        apiRequest('/notifications', { token: accessToken }),
+      ]);
+      if (attRes.summary && !Array.isArray(attRes.summary)) {
+        setSummary(attRes.summary);
+      }
+      setResults(exRes.results || []);
+      setAssignments(assignRes.assignments || []);
+      setSubmissions(subRes.submissions || []);
+      setTimetable(ttRes.entries || []);
+      setFees(feeRes.studentFees || []);
+      setNotifications(notifRes.notifications || []);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   useEffect(() => {
-    Promise.all([
-      apiRequest('/attendance/summary', { token: accessToken }),
-      apiRequest('/exams/results', { token: accessToken }),
-      apiRequest('/assignments', { token: accessToken }),
-      apiRequest('/timetable', { token: accessToken }),
-      apiRequest('/fees/student-fees', { token: accessToken }),
-      apiRequest('/notifications', { token: accessToken }),
-    ])
-      .then(([attRes, exRes, assignRes, ttRes, feeRes, notifRes]) => {
-        if (attRes.summary && !Array.isArray(attRes.summary)) {
-          setSummary(attRes.summary);
-        }
-        setResults(exRes.results || []);
-        setAssignments(assignRes.assignments || []);
-        setTimetable(ttRes.entries || []);
-        setFees(feeRes.studentFees || []);
-        setNotifications(notifRes.notifications || []);
-      })
-      .catch((err) => setError(err.message));
+    loadData();
   }, [accessToken]);
+
+  const handleSubmitAssignment = async (assignmentId) => {
+    setError('');
+    setSuccessMsg('');
+    try {
+      await apiRequest(`/assignments/${assignmentId}/submissions`, {
+        method: 'POST',
+        token: accessToken,
+        body: {
+          remarks: remarksMap[assignmentId] || 'Submitted via EduTrack Student Portal',
+        },
+      });
+      setSuccessMsg('Assignment submitted successfully!');
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const studentTrend = [
     { label: 'Jul', value: 85 },
@@ -47,12 +84,14 @@ export default function StudentDashboard() {
     { label: 'Current', value: summary.percentage || 100 },
   ];
 
+  const submittedIds = new Set(submissions.map((s) => s.assignment_id));
+
   return (
     <DashboardLayout
       title="Student Academic Portal"
-      subtitle="Attendance standing, AKTU marks, timetable, assignments, and fee receipts"
+      subtitle="Attendance standing, AKTU marks, weekly timetable, assignments, and fee receipts"
       institutionSlug={institutionSlug || 'mgimt'}
-      institutionName="MGIMT College, Lucknow"
+      institutionName="M.G. Institute of Management & Technology (MGIMT)"
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
@@ -65,6 +104,8 @@ export default function StudentDashboard() {
       ]}
     >
       {error && <div className="alert alert--error">{error}</div>}
+      {successMsg && <div className="alert alert--success">{successMsg}</div>}
+
       <div className="stats-grid">
         <div className="stat-card stat-card--accent">
           <div className="stat-card__top">
@@ -80,15 +121,15 @@ export default function StudentDashboard() {
             <span className="stat-icon stat-icon--indigo"><Award size={18} /></span>
           </div>
           <strong>{results.length}</strong>
-          <small>AKTU internal & sessional</small>
+          <small>AKTU internal &amp; sessional</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
-            <span>Pending Assignments</span>
+            <span>Assignments</span>
             <span className="stat-icon stat-icon--amber"><BookOpenCheck size={18} /></span>
           </div>
-          <strong>{assignments.length}</strong>
-          <small>Active coursework tasks</small>
+          <strong>{submissions.length} / {assignments.length}</strong>
+          <small>Submitted tasks</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -130,9 +171,6 @@ export default function StudentDashboard() {
                     <td><span className="pill pill--active">{r.grade || '-'}</span></td>
                   </tr>
                 ))}
-                {results.length === 0 && (
-                  <tr><td colSpan="4" className="empty-cell">No published exam results yet.</td></tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -141,30 +179,76 @@ export default function StudentDashboard() {
 
       {activeTab === 'assignments' && (
         <section className="panel">
-          <div className="panel__header"><h2>Assignments</h2></div>
-          <ul className="simple-list">
-            {assignments.map((a) => (
-              <li key={a.id}>
-                <strong>{a.title}</strong> ({a.subject_name}) — Due{' '}
-                {new Date(a.due_at).toLocaleDateString()}
-              </li>
-            ))}
-            {assignments.length === 0 && <li>No active assignments.</li>}
-          </ul>
+          <div className="panel__header"><h2>Course Assignments</h2></div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Assignment</th>
+                  <th>Subject</th>
+                  <th>Due Date</th>
+                  <th>Submission</th>
+                </tr>
+              </thead>
+              <tbody>
+                {assignments.map((a) => (
+                  <tr key={a.id}>
+                    <td>
+                      <strong>{a.title}</strong>
+                      <div className="inst-cell__sub">{a.description}</div>
+                    </td>
+                    <td>{a.subject_name}</td>
+                    <td>{new Date(a.due_at).toLocaleDateString()}</td>
+                    <td>
+                      {submittedIds.has(a.id) ? (
+                        <span className="pill pill--active">Submitted</span>
+                      ) : (
+                        <div className="actions-cell">
+                          <input
+                            className="mini-input"
+                            placeholder="Submission note / link..."
+                            value={remarksMap[a.id] || ''}
+                            onChange={(e) => setRemarksMap((p) => ({ ...p, [a.id]: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn--sm btn--primary"
+                            onClick={() => handleSubmitAssignment(a.id)}
+                          >
+                            Submit
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
       {activeTab === 'timetable' && (
         <section className="panel">
-          <div className="panel__header"><h2>Weekly Timetable</h2></div>
-          <ul className="simple-list">
-            {timetable.map((t) => (
-              <li key={t.id}>
-                Day {t.day_of_week} · {t.start_time}-{t.end_time} · <strong>{t.subject_name}</strong> ({t.faculty_name})
-              </li>
-            ))}
-            {timetable.length === 0 && <li>Timetable not published yet.</li>}
-          </ul>
+          <div className="panel__header"><h2>Weekly Class Timetable</h2></div>
+          <div className="timetable-grid">
+            {[1, 2, 3, 4, 5, 6].map((day) => {
+              const slots = timetable.filter((t) => t.day_of_week === day);
+              return (
+                <div key={day} className="timetable-day">
+                  <h3>{DAY_NAMES[day]}</h3>
+                  {slots.map((slot) => (
+                    <div key={slot.id} className="timetable-slot">
+                      <span className="slot-time">{slot.start_time} – {slot.end_time}</span>
+                      <strong>{slot.subject_name}</strong>
+                      <small>{slot.faculty_name} · {slot.room_number}</small>
+                    </div>
+                  ))}
+                  {slots.length === 0 && <p className="empty-slot">No classes</p>}
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -178,7 +262,6 @@ export default function StudentDashboard() {
                 <span className={`pill pill--${f.status === 'paid' ? 'active' : 'pending'}`}>{f.status}</span>
               </li>
             ))}
-            {fees.length === 0 && <li>No fee invoices pending.</li>}
           </ul>
         </section>
       )}
@@ -192,7 +275,6 @@ export default function StudentDashboard() {
                 <strong>{n.title}:</strong> {n.message}
               </li>
             ))}
-            {notifications.length === 0 && <li>No new notifications.</li>}
           </ul>
         </section>
       )}

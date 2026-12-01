@@ -105,6 +105,7 @@ export default function DashboardLayout({
               <div className="topbar__title-row">
                 <h1>{title}</h1>
                 {meta && <span className="aktu-badge">{meta.aktuCode}</span>}
+                {meta?.bteCode && <span className="bte-badge">{meta.bteCode}</span>}
               </div>
               {subtitle && <p className="topbar__subtitle">{subtitle}</p>}
               {meta && (
