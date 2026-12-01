@@ -32,3 +32,29 @@ INSERT INTO institutions (name, slug, domain, contact_email, status) VALUES
     ('MGIMT College', 'mgimt', 'mgimt.edutrack.local', 'admin@mgimt.edu.in', 'active'),
     ('Apex Institute of Technology', 'apex-tech', 'apex.edutrack.local', 'admin@apextech.edu.in', 'active')
 ON CONFLICT (slug) DO NOTHING;
+
+-- Local development Super Admin account (password: Admin@12345)
+DO $$
+DECLARE
+    sa_role_id UUID;
+    sa_user_id UUID;
+BEGIN
+    SELECT id INTO sa_role_id FROM roles WHERE name = 'super_admin';
+    SELECT id INTO sa_user_id FROM users WHERE institution_id IS NULL AND email = 'superadmin@edutrack.local';
+
+    IF sa_user_id IS NULL THEN
+        INSERT INTO users (institution_id, name, email, password_hash, status)
+        VALUES (
+            NULL,
+            'Platform Super Admin',
+            'superadmin@edutrack.local',
+            '$2a$10$e4Bj5UFxP7/.PCg6r2Lsq.GzQ346X56ql5qjmM3SG0jgfvY1xffoe',
+            'active'
+        )
+        RETURNING id INTO sa_user_id;
+
+        INSERT INTO user_roles (user_id, role_id, institution_id)
+        VALUES (sa_user_id, sa_role_id, NULL)
+        ON CONFLICT DO NOTHING;
+    END IF;
+END $$;
