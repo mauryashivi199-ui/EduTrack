@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import RoleCard from '../components/RoleCard.jsx';
 
 const ROLES = [
@@ -49,6 +50,14 @@ export default function LandingDashboard() {
           Centralized multi-institution management powered by React, Node.js, PostgreSQL RLS, and
           AWS.
         </p>
+        <div className="hero__actions">
+          <Link to="/login" className="btn btn--primary">
+            Sign In to Workspace
+          </Link>
+          <Link to="/register" className="btn btn--secondary">
+            Register Institution
+          </Link>
+        </div>
       </header>
       <section className="grid">
         {ROLES.map((role) => (
