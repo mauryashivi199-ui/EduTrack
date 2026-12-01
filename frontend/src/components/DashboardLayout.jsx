@@ -1,22 +1,52 @@
-import { GraduationCap, LogOut, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { GraduationCap, LogOut, ShieldCheck, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DEMO_PERSONAS, getInstitutionMeta } from '../data/aktuInstitutions.js';
+import InstitutionCrest from './InstitutionCrest.jsx';
 
-export default function DashboardLayout({ title, subtitle, navItems = [], activeTab, onTabChange, children }) {
-  const { user, logout } = useAuth();
+export default function DashboardLayout({
+  title,
+  subtitle,
+  institutionSlug = null,
+  institutionName = '',
+  navItems = [],
+  activeTab,
+  onTabChange,
+  children,
+}) {
+  const { user, logout, switchDemoPersona } = useAuth();
   const navigate = useNavigate();
+  const [switchingId, setSwitchingId] = useState('');
+
+  const meta = institutionSlug ? getInstitutionMeta(institutionSlug, institutionName) : null;
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
+  const handlePersonaSwitch = async (personaId) => {
+    setSwitchingId(personaId);
+    try {
+      const { route } = await switchDemoPersona(personaId);
+      navigate(route);
+    } finally {
+      setSwitchingId('');
+    }
+  };
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar__brand">
-          <GraduationCap size={24} />
-          <span>EduTrack</span>
+          <div className="brand-icon">
+            <GraduationCap size={22} />
+          </div>
+          <div>
+            <strong>EduTrack</strong>
+            <span>AKTU SaaS Cloud</span>
+          </div>
         </div>
 
         <div className="sidebar__user">
@@ -24,6 +54,7 @@ export default function DashboardLayout({ title, subtitle, navItems = [], active
             <ShieldCheck size={14} />
             <span>{user?.role?.replace('_', ' ')}</span>
           </div>
+          <p className="sidebar__name">{user?.name || 'Authenticated User'}</p>
           <p className="sidebar__email">{user?.email}</p>
         </div>
 
@@ -41,6 +72,25 @@ export default function DashboardLayout({ title, subtitle, navItems = [], active
           ))}
         </nav>
 
+        <div className="portal-switcher">
+          <p className="portal-switcher__title">
+            <Sparkles size={13} /> View All Dashboards
+          </p>
+          <div className="portal-switcher__grid">
+            {DEMO_PERSONAS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={switchingId === p.id}
+                className={`portal-chip ${user?.role === p.id ? 'portal-chip--active' : ''}`}
+                onClick={() => handlePersonaSwitch(p.id)}
+              >
+                {switchingId === p.id ? '...' : p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button type="button" className="btn-logout" onClick={handleLogout}>
           <LogOut size={16} />
           <span>Sign Out</span>
@@ -49,11 +99,27 @@ export default function DashboardLayout({ title, subtitle, navItems = [], active
 
       <main className="main-content">
         <header className="topbar">
-          <div>
-            <h1>{title}</h1>
-            {subtitle && <p className="topbar__subtitle">{subtitle}</p>}
+          <div className="topbar__left">
+            {meta && <InstitutionCrest slug={institutionSlug} name={institutionName} size={52} />}
+            <div>
+              <div className="topbar__title-row">
+                <h1>{title}</h1>
+                {meta && <span className="aktu-badge">{meta.aktuCode}</span>}
+              </div>
+              {subtitle && <p className="topbar__subtitle">{subtitle}</p>}
+              {meta && (
+                <p className="topbar__affiliation">
+                  {meta.city} · {meta.affiliation}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="topbar__status">
+            <span className="live-dot" />
+            <span>PostgreSQL RLS Active</span>
           </div>
         </header>
+
         <section className="content-area">{children}</section>
       </main>
     </div>

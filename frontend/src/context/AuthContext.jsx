@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { apiRequest } from '../api/client.js';
+import { DEMO_PERSONAS } from '../data/aktuInstitutions.js';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = 'edutrack_session';
@@ -15,6 +16,7 @@ function loadSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
+  const [inspectInstitution, setInspectInstitution] = useState(null);
 
   const persistSession = (nextSession) => {
     setSession(nextSession);
@@ -31,8 +33,25 @@ export function AuthProvider({ children }) {
       payload.institutionSlug = institutionSlug.trim().toLowerCase();
     }
     const data = await apiRequest('/auth/login', { method: 'POST', body: payload });
-    persistSession(data);
+    setInspectInstitution(null);
+    persistSession({
+      ...data,
+      institutionSlug: payload.institutionSlug || null,
+    });
     return data.user;
+  };
+
+  const switchDemoPersona = async (personaId) => {
+    const persona = DEMO_PERSONAS.find((p) => p.id === personaId);
+    if (!persona) {
+      throw new Error('Unknown demo persona');
+    }
+    const user = await login({
+      institutionSlug: persona.institutionSlug,
+      email: persona.email,
+      password: persona.password,
+    });
+    return { user, route: persona.route };
   };
 
   const logout = async () => {
@@ -42,6 +61,7 @@ export function AuthProvider({ children }) {
         body: { refreshToken: session.refreshToken },
       }).catch(() => {});
     }
+    setInspectInstitution(null);
     persistSession(null);
   };
 
@@ -49,11 +69,15 @@ export function AuthProvider({ children }) {
     () => ({
       user: session?.user || null,
       accessToken: session?.accessToken || null,
+      institutionSlug: session?.institutionSlug || null,
+      inspectInstitution,
+      setInspectInstitution,
       isAuthenticated: Boolean(session?.accessToken),
       login,
+      switchDemoPersona,
       logout,
     }),
-    [session]
+    [session, inspectInstitution]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

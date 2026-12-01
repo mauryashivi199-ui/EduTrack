@@ -8,10 +8,16 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = 'GET', body = null, token = null } = {}) {
+export async function apiRequest(
+  path,
+  { method = 'GET', body = null, token = null, institutionId = null } = {}
+) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
+  }
+  if (institutionId) {
+    headers['x-institution-id'] = institutionId;
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {

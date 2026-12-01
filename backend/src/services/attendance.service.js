@@ -88,16 +88,24 @@ export async function getAttendanceSummary({ tenantId, role, userId }) {
 
 export async function getAnalyticsOverview({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
-    const [studentsRes, facultyRes, departmentsRes, attendanceRes] = await Promise.all([
-      client.query('SELECT COUNT(*)::int AS count FROM students'),
-      client.query('SELECT COUNT(*)::int AS count FROM faculty'),
-      client.query('SELECT COUNT(*)::int AS count FROM departments'),
-      client.query(
-        `SELECT COUNT(*)::int AS total,
-                COUNT(*) FILTER (WHERE status IN ('present', 'late', 'excused'))::int AS present
-         FROM attendance_records`
-      ),
-    ]);
+    const [studentsRes, facultyRes, departmentsRes, attendanceRes, deptBreakdownRes] =
+      await Promise.all([
+        client.query('SELECT COUNT(*)::int AS count FROM students'),
+        client.query('SELECT COUNT(*)::int AS count FROM faculty'),
+        client.query('SELECT COUNT(*)::int AS count FROM departments'),
+        client.query(
+          `SELECT COUNT(*)::int AS total,
+                  COUNT(*) FILTER (WHERE status IN ('present', 'late', 'excused'))::int AS present
+           FROM attendance_records`
+        ),
+        client.query(
+          `SELECT d.code, d.name, COUNT(st.id)::int AS student_count
+           FROM departments d
+           LEFT JOIN students st ON st.department_id = d.id
+           GROUP BY d.id, d.code, d.name
+           ORDER BY student_count DESC, d.code ASC`
+        ),
+      ]);
 
     let institutionsCount = 1;
     if (role === 'super_admin' && !tenantId) {
@@ -115,6 +123,7 @@ export async function getAnalyticsOverview({ tenantId, role }) {
       facultyCount: facultyRes.rows[0].count,
       departmentsCount: departmentsRes.rows[0].count,
       averageAttendancePct,
+      departmentBreakdown: deptBreakdownRes.rows,
     };
   });
 }

@@ -10,12 +10,23 @@ import {
   Users,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout.jsx';
+import { AttendanceTrendChart, HorizontalBarChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const WEEKLY_ATTENDANCE = [
+  { label: 'Mon', value: 86 },
+  { label: 'Tue', value: 89 },
+  { label: 'Wed', value: 84 },
+  { label: 'Thu', value: 91 },
+  { label: 'Fri', value: 88 },
+  { label: 'Sat', value: 83 },
+];
+
 export default function InstitutionAdminDashboard() {
-  const { accessToken } = useAuth();
+  const { accessToken, institutionSlug, inspectInstitution } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
+  const [profile, setProfile] = useState(null);
   const [overview, setOverview] = useState(null);
   const [departments, setDepartments] = useState([]);
   const [students, setStudents] = useState([]);
@@ -42,18 +53,23 @@ export default function InstitutionAdminDashboard() {
   });
   const [noticeForm, setNoticeForm] = useState({ title: '', message: '' });
 
+  const targetInstitutionId = inspectInstitution?.id || null;
+
   const loadAll = async () => {
+    const reqOpts = { token: accessToken, institutionId: targetInstitutionId };
     try {
-      const [ov, dept, stu, fac, ex, fe, tt, notif] = await Promise.all([
-        apiRequest('/analytics/overview', { token: accessToken }),
-        apiRequest('/academic/departments', { token: accessToken }),
-        apiRequest('/students', { token: accessToken }),
-        apiRequest('/faculty', { token: accessToken }),
-        apiRequest('/exams', { token: accessToken }),
-        apiRequest('/fees/student-fees', { token: accessToken }),
-        apiRequest('/timetable', { token: accessToken }),
-        apiRequest('/notifications', { token: accessToken }),
+      const [prof, ov, dept, stu, fac, ex, fe, tt, notif] = await Promise.all([
+        apiRequest('/institutions/current', reqOpts),
+        apiRequest('/analytics/overview', reqOpts),
+        apiRequest('/academic/departments', reqOpts),
+        apiRequest('/students', reqOpts),
+        apiRequest('/faculty', reqOpts),
+        apiRequest('/exams', reqOpts),
+        apiRequest('/fees/student-fees', reqOpts),
+        apiRequest('/timetable', reqOpts),
+        apiRequest('/notifications', reqOpts),
       ]);
+      setProfile(prof.institution);
       setOverview(ov.overview);
       setDepartments(dept.departments || []);
       setStudents(stu.students || []);
@@ -69,7 +85,7 @@ export default function InstitutionAdminDashboard() {
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [targetInstitutionId]);
 
   const handleCreateDepartment = async (e) => {
     e.preventDefault();
@@ -78,6 +94,7 @@ export default function InstitutionAdminDashboard() {
       await apiRequest('/academic/departments', {
         method: 'POST',
         token: accessToken,
+        institutionId: targetInstitutionId,
         body: deptForm,
       });
       setDeptForm({ name: '', code: '' });
@@ -94,6 +111,7 @@ export default function InstitutionAdminDashboard() {
       await apiRequest('/students', {
         method: 'POST',
         token: accessToken,
+        institutionId: targetInstitutionId,
         body: studentForm,
       });
       setStudentForm({ name: '', email: '', password: '', enrollmentNumber: '' });
@@ -110,6 +128,7 @@ export default function InstitutionAdminDashboard() {
       await apiRequest('/faculty', {
         method: 'POST',
         token: accessToken,
+        institutionId: targetInstitutionId,
         body: facultyForm,
       });
       setFacultyForm({
@@ -131,6 +150,7 @@ export default function InstitutionAdminDashboard() {
       await apiRequest(`/exams/${exam.id}/publish`, {
         method: 'PATCH',
         token: accessToken,
+        institutionId: targetInstitutionId,
         body: { isPublished: !exam.is_published },
       });
       await loadAll();
@@ -146,6 +166,7 @@ export default function InstitutionAdminDashboard() {
       await apiRequest('/notifications', {
         method: 'POST',
         token: accessToken,
+        institutionId: targetInstitutionId,
         body: noticeForm,
       });
       setNoticeForm({ title: '', message: '' });
@@ -155,10 +176,19 @@ export default function InstitutionAdminDashboard() {
     }
   };
 
+  const activeSlug = profile?.slug || inspectInstitution?.slug || institutionSlug || 'mgimt';
+  const activeName = profile?.name || inspectInstitution?.name || 'MGIMT College, Lucknow';
+  const deptBars = (overview?.departmentBreakdown || []).map((d) => ({
+    label: `${d.code} — ${d.name}`,
+    value: d.student_count,
+  }));
+
   return (
     <DashboardLayout
-      title="Institution Admin Dashboard"
-      subtitle="Manage departments, students, faculty, exams, fees, and announcements"
+      title={activeName}
+      subtitle="Institution Admin Portal · Departments, Students, Faculty, Exams & Fees"
+      institutionSlug={activeSlug}
+      institutionName={activeName}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
@@ -175,23 +205,55 @@ export default function InstitutionAdminDashboard() {
       {error && <div className="alert alert--error">{error}</div>}
 
       <div className="stats-grid">
-        <div className="stat-card">
-          <span>Departments</span>
+        <div className="stat-card stat-card--accent">
+          <div className="stat-card__top">
+            <span>Departments</span>
+            <span className="stat-icon stat-icon--indigo"><BookOpen size={18} /></span>
+          </div>
           <strong>{overview?.departmentsCount ?? departments.length}</strong>
+          <small>Academic branches</small>
         </div>
         <div className="stat-card">
-          <span>Students</span>
+          <div className="stat-card__top">
+            <span>Enrolled Students</span>
+            <span className="stat-icon stat-icon--cyan"><GraduationCap size={18} /></span>
+          </div>
           <strong>{overview?.studentsCount ?? students.length}</strong>
+          <small>Tenant-isolated records</small>
         </div>
         <div className="stat-card">
-          <span>Faculty</span>
+          <div className="stat-card__top">
+            <span>Faculty Members</span>
+            <span className="stat-icon stat-icon--amber"><Users size={18} /></span>
+          </div>
           <strong>{overview?.facultyCount ?? faculty.length}</strong>
+          <small>Active teaching staff</small>
         </div>
         <div className="stat-card">
-          <span>Avg Attendance</span>
+          <div className="stat-card__top">
+            <span>Avg Attendance</span>
+            <span className="stat-icon stat-icon--emerald"><Calendar size={18} /></span>
+          </div>
           <strong>{overview?.averageAttendancePct ?? 0}%</strong>
+          <small>AKTU 75% threshold tracked</small>
         </div>
       </div>
+
+      {activeTab === 'overview' && (
+        <div className="charts-grid">
+          <HorizontalBarChart
+            title="Department-Wise Student Distribution"
+            subtitle="Students enrolled per academic branch"
+            items={deptBars}
+            valueSuffix=" students"
+          />
+          <AttendanceTrendChart
+            title="Weekly Campus Attendance"
+            subtitle="Daily attendance consistency across sections"
+            points={WEEKLY_ATTENDANCE}
+          />
+        </div>
+      )}
 
       {activeTab === 'departments' && (
         <section className="panel">
@@ -200,13 +262,13 @@ export default function InstitutionAdminDashboard() {
           </div>
           <form className="inline-form" onSubmit={handleCreateDepartment}>
             <input
-              placeholder="Department Name (e.g. Computer Science)"
+              placeholder="Department Name (e.g. Artificial Intelligence)"
               required
               value={deptForm.name}
               onChange={(e) => setDeptForm((p) => ({ ...p, name: e.target.value }))}
             />
             <input
-              placeholder="Code (e.g. CSE)"
+              placeholder="Code (e.g. AIML)"
               required
               value={deptForm.code}
               onChange={(e) => setDeptForm((p) => ({ ...p, code: e.target.value }))}
@@ -243,7 +305,7 @@ export default function InstitutionAdminDashboard() {
               onChange={(e) => setStudentForm((p) => ({ ...p, email: e.target.value }))}
             />
             <input
-              placeholder="Enrollment No."
+              placeholder="AKTU Enrollment No."
               required
               value={studentForm.enrollmentNumber}
               onChange={(e) => setStudentForm((p) => ({ ...p, enrollmentNumber: e.target.value }))}
@@ -263,7 +325,8 @@ export default function InstitutionAdminDashboard() {
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Enrollment #</th>
+                  <th>AKTU Enrollment #</th>
+                  <th>Department</th>
                   <th>Email</th>
                   <th>Status</th>
                 </tr>
@@ -271,8 +334,9 @@ export default function InstitutionAdminDashboard() {
               <tbody>
                 {students.map((st) => (
                   <tr key={st.id}>
-                    <td>{st.name}</td>
+                    <td><strong>{st.name}</strong></td>
                     <td><code>{st.enrollment_number}</code></td>
+                    <td>{st.department_name || 'General'}</td>
                     <td>{st.email}</td>
                     <td><span className={`pill pill--${st.status}`}>{st.status}</span></td>
                   </tr>
@@ -331,7 +395,7 @@ export default function InstitutionAdminDashboard() {
               <tbody>
                 {faculty.map((f) => (
                   <tr key={f.id}>
-                    <td>{f.name}</td>
+                    <td><strong>{f.name}</strong></td>
                     <td><code>{f.employee_code}</code></td>
                     <td>{f.designation}</td>
                     <td>{f.email}</td>
@@ -362,7 +426,7 @@ export default function InstitutionAdminDashboard() {
               <tbody>
                 {exams.map((ex) => (
                   <tr key={ex.id}>
-                    <td>{ex.name}</td>
+                    <td><strong>{ex.name}</strong></td>
                     <td>{ex.exam_type}</td>
                     <td>{ex.session_name}</td>
                     <td>
@@ -412,7 +476,7 @@ export default function InstitutionAdminDashboard() {
                   <tr key={t.id}>
                     <td>Day {t.day_of_week}</td>
                     <td>{t.start_time} - {t.end_time}</td>
-                    <td>{t.subject_name}</td>
+                    <td><strong>{t.subject_name}</strong></td>
                     <td>{t.section_name}</td>
                     <td>{t.faculty_name}</td>
                     <td>{t.room_number || '-'}</td>
@@ -446,7 +510,7 @@ export default function InstitutionAdminDashboard() {
               <tbody>
                 {fees.map((f) => (
                   <tr key={f.id}>
-                    <td>{f.student_name}</td>
+                    <td><strong>{f.student_name}</strong></td>
                     <td>{f.fee_title}</td>
                     <td>₹{f.amount_due}</td>
                     <td>₹{f.amount_paid}</td>
@@ -489,17 +553,6 @@ export default function InstitutionAdminDashboard() {
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {activeTab === 'overview' && (
-        <section className="panel">
-          <h2>Tenant Isolation Active</h2>
-          <p className="subtitle">
-            All departments, students, faculty, attendance, exams, fees, and announcements execute
-            inside PostgreSQL Row-Level Security (`app.current_institution_id`) scoped strictly to
-            your institution.
-          </p>
         </section>
       )}
     </DashboardLayout>

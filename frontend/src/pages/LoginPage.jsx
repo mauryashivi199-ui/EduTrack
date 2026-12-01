@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, Lock, Mail } from 'lucide-react';
+import { Building2, Lock, Mail, Sparkles } from 'lucide-react';
+import InstitutionCrest from '../components/InstitutionCrest.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { DEMO_PERSONAS } from '../data/aktuInstitutions.js';
 
 const ROLE_ROUTE = {
   super_admin: '/super-admin',
@@ -11,10 +13,10 @@ const ROLE_ROUTE = {
 };
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, switchDemoPersona } = useAuth();
   const navigate = useNavigate();
 
-  const [institutionSlug, setInstitutionSlug] = useState('');
+  const [institutionSlug, setInstitutionSlug] = useState('mgimt');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -34,16 +36,52 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLogin = async (personaId) => {
+    setError('');
+    setLoading(true);
+    try {
+      const { route } = await switchDemoPersona(personaId);
+      navigate(route);
+    } catch (err) {
+      setError(err.message || 'Demo sign in failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <main className="auth-page">
-      <div className="auth-card">
-        <div className="auth-card__header">
-          <p className="eyebrow">Multi-Tenant Access</p>
-          <h1>Sign in to EduTrack</h1>
-          <p className="subtitle">Enter your institution slug (leave blank for Super Admin).</p>
+      <div className="auth-card auth-card--wide">
+        <div className="auth-brand-row">
+          <InstitutionCrest slug="mgimt" name="MGIMT College, Lucknow" size={52} />
+          <div>
+            <p className="eyebrow">AKTU Lucknow · Multi-Tenant SaaS</p>
+            <h1>Sign in to EduTrack</h1>
+            <p className="subtitle">Use your college slug (e.g. <code>mgimt</code>) or leave blank for Super Admin.</p>
+          </div>
         </div>
 
         {error && <div className="alert alert--error">{error}</div>}
+
+        <div className="demo-box">
+          <p className="demo-box__title">
+            <Sparkles size={14} /> 1-Click Demo Dashboards (MGIMT Lucknow & AKTU)
+          </p>
+          <div className="demo-grid">
+            {DEMO_PERSONAS.map((persona) => (
+              <button
+                key={persona.id}
+                type="button"
+                disabled={loading}
+                className="demo-btn"
+                onClick={() => handleDemoLogin(persona.id)}
+              >
+                <strong>{persona.label}</strong>
+                <span>{persona.roleTitle}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <form className="form" onSubmit={handleSubmit}>
           <label className="field">
@@ -52,7 +90,7 @@ export default function LoginPage() {
             </span>
             <input
               type="text"
-              placeholder="e.g. mgimt (optional for Super Admin)"
+              placeholder="e.g. mgimt, iet-lucknow (optional for Super Admin)"
               value={institutionSlug}
               onChange={(e) => setInstitutionSlug(e.target.value)}
             />
@@ -90,7 +128,7 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-card__footer">
-          New school or college? <Link to="/register">Register your institution</Link>
+          New AKTU school or college? <Link to="/register">Register your institution</Link>
         </p>
       </div>
     </main>

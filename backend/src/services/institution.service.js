@@ -5,11 +5,15 @@ export async function listAllInstitutions() {
   return withTenantTransaction({ role: 'super_admin' }, async (client) => {
     const res = await client.query(
       `SELECT i.id, i.name, i.slug, i.domain, i.contact_email, i.status, i.created_at,
-              sp.code AS plan_code, s.status AS subscription_status
+              COALESCE(sp.code, 'starter') AS plan_code,
+              COALESCE(s.status, 'trial') AS subscription_status,
+              (SELECT COUNT(*)::int FROM students st WHERE st.institution_id = i.id) AS student_count,
+              (SELECT COUNT(*)::int FROM faculty f WHERE f.institution_id = i.id) AS faculty_count,
+              (SELECT COUNT(*)::int FROM departments d WHERE d.institution_id = i.id) AS department_count
        FROM institutions i
        LEFT JOIN subscriptions s ON s.institution_id = i.id
        LEFT JOIN subscription_plans sp ON sp.id = s.plan_id
-       ORDER BY i.created_at DESC`
+       ORDER BY student_count DESC, i.created_at DESC`
     );
     return res.rows;
   });
