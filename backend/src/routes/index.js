@@ -6,6 +6,11 @@ import userRoutes from './user.routes.js';
 import academicRoutes from './academic.routes.js';
 import directoryRoutes from './directory.routes.js';
 import attendanceRoutes from './attendance.routes.js';
+import examsRoutes from './exams.routes.js';
+import assignmentsRoutes from './assignments.routes.js';
+import timetableRoutes from './timetable.routes.js';
+import feesRoutes from './fees.routes.js';
+import notificationsRoutes from './notifications.routes.js';
 
 const router = Router();
 
@@ -14,6 +19,11 @@ router.use('/auth', authRoutes);
 router.use('/institutions', institutionRoutes);
 router.use('/users', userRoutes);
 router.use('/academic', academicRoutes);
+router.use('/exams', examsRoutes);
+router.use('/assignments', assignmentsRoutes);
+router.use('/timetable', timetableRoutes);
+router.use('/fees', feesRoutes);
+router.use('/notifications', notificationsRoutes);
 router.use('/', directoryRoutes);
 router.use('/', attendanceRoutes);
 
