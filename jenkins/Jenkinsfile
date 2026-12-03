@@ -2,58 +2,76 @@ pipeline {
     agent any
 
     environment {
-        AWS_REGION  = 'ap-south-1'
-        IMAGE_TAG   = "${env.GIT_COMMIT?.take(7) ?: 'latest'}"
-        APP_NAME    = 'edutrack-backend'
+        AWS_REGION     = 'ap-south-1'
+        IMAGE_TAG      = "${params.IMAGE_TAG ?: (env.GIT_COMMIT ?: 'latest')}"
+        PREV_IMAGE_TAG = "${params.PREV_IMAGE_TAG ?: 'previous'}"
+        ECR_REGISTRY   = "${env.ECR_REGISTRY ?: 'ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com'}"
+        SNS_TOPIC_ARN  = "${env.SNS_TOPIC_ARN ?: ''}"
+    }
+
+    parameters {
+        string(name: 'IMAGE_TAG', defaultValue: '', description: 'Immutable Git SHA tag built by GitHub Actions CI')
+        string(name: 'PREV_IMAGE_TAG', defaultValue: '', description: 'Previous known-good ECR tag for automatic rollback')
     }
 
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
+                sh 'chmod +x jenkins/scripts/*.sh'
             }
         }
 
         stage('Verify ECR Image') {
             steps {
-                echo "Verifying approved ECR image for tag ${env.IMAGE_TAG}"
-                sh 'chmod +x jenkins/scripts/deploy-ssm.sh'
+                echo "Verifying approved ECR images for tag=${env.IMAGE_TAG}"
+                sh '''
+                  aws ecr describe-images \
+                    --region "${AWS_REGION}" \
+                    --repository-name edutrack-staging-backend \
+                    --image-ids imageTag="${IMAGE_TAG}" || echo "Configure ECR repo before cloud run"
+                '''
             }
         }
 
         stage('Deploy Staging') {
             steps {
-                echo 'Deploying EduTrack to staging via AWS SSM...'
-                // sh "./jenkins/scripts/deploy-ssm.sh staging ${env.IMAGE_TAG}"
+                sh './jenkins/scripts/deploy-ssm.sh staging "${IMAGE_TAG}"'
             }
         }
 
         stage('Staging Health Check') {
             steps {
-                echo 'Verifying /api/v1/health and /api/v1/health/ready on staging...'
+                sh './jenkins/scripts/health-check.sh "${STAGING_HEALTH_URL:-http://localhost:5050/api/v1/health/ready}"'
             }
         }
 
         stage('Production Approval') {
             steps {
-                input message: 'Approve EduTrack production deployment?'
+                input message: "Approve EduTrack production deployment for tag ${env.IMAGE_TAG}?"
             }
         }
 
         stage('Deploy Production') {
             steps {
-                echo 'Deploying EduTrack to production via AWS SSM...'
-                // sh "./jenkins/scripts/deploy-ssm.sh prod ${env.IMAGE_TAG}"
+                sh './jenkins/scripts/deploy-ssm.sh prod "${IMAGE_TAG}"'
+            }
+        }
+
+        stage('Production Health Check') {
+            steps {
+                sh './jenkins/scripts/health-check.sh "${PROD_HEALTH_URL:-http://localhost:5050/api/v1/health/ready}"'
             }
         }
     }
 
     post {
         failure {
-            echo 'Deployment failed! Triggering rollback and SNS notification.'
+            echo 'Deployment failed! Triggering rollback and SNS alert.'
+            sh './jenkins/scripts/rollback-ssm.sh prod "${PREV_IMAGE_TAG}" || true'
         }
         success {
-            echo 'EduTrack deployment completed successfully.'
+            echo "EduTrack deployment succeeded for tag ${env.IMAGE_TAG}."
         }
     }
 }

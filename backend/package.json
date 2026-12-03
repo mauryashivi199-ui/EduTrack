@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --test tests/*.test.js",
+    "verify:rls": "node tests/verify-live-rls.mjs",
     "lint": "eslint src tests"
   },
   "dependencies": {

@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -19,8 +23,9 @@ variable "aws_region" {
 }
 
 module "vpc" {
-  source      = "../../modules/vpc"
-  environment = "dev"
+  source             = "../../modules/vpc"
+  environment        = "dev"
+  enable_nat_gateway = false
 }
 
 module "security" {
@@ -30,8 +35,9 @@ module "security" {
 }
 
 module "iam" {
-  source      = "../../modules/iam"
-  environment = "dev"
+  source               = "../../modules/iam"
+  environment          = "dev"
+  create_oidc_provider = true
 }
 
 module "ecr" {
@@ -44,7 +50,60 @@ module "s3" {
   environment = "dev"
 }
 
+module "alb" {
+  source                = "../../modules/alb"
+  environment           = "dev"
+  vpc_id                = module.vpc.vpc_id
+  public_subnet_ids     = module.vpc.public_subnet_ids
+  alb_security_group_id = module.security.alb_sg_id
+}
+
+module "rds" {
+  source                = "../../modules/rds"
+  environment           = "dev"
+  subnet_ids            = module.vpc.private_db_subnet_ids
+  security_group_id     = module.security.rds_sg_id
+  instance_class        = "db.t4g.micro"
+  multi_az              = false
+  backup_retention_days = 1
+}
+
+module "ec2" {
+  source                = "../../modules/ec2"
+  environment           = "dev"
+  instance_type         = "t3.micro"
+  subnet_ids            = module.vpc.private_app_subnet_ids
+  security_group_id     = module.security.app_sg_id
+  instance_profile_name = module.iam.ec2_instance_profile_name
+  target_group_arns     = [module.alb.target_group_arn]
+  min_size              = 1
+  max_size              = 1
+  desired_capacity      = 1
+}
+
+module "cloudfront" {
+  source                              = "../../modules/cloudfront"
+  environment                         = "dev"
+  frontend_bucket_id                  = module.s3.frontend_bucket_id
+  frontend_bucket_arn                 = module.s3.frontend_bucket_arn
+  frontend_bucket_regional_domain_name = module.s3.frontend_bucket_regional_domain_name
+}
+
 module "monitoring" {
-  source      = "../../modules/monitoring"
-  environment = "dev"
+  source         = "../../modules/monitoring"
+  environment    = "dev"
+  alb_arn_suffix = module.alb.alb_arn_suffix
+  rds_identifier = module.rds.rds_identifier
+}
+
+output "alb_dns_name" {
+  value = module.alb.alb_dns_name
+}
+
+output "cloudfront_domain" {
+  value = module.cloudfront.cloudfront_domain_name
+}
+
+output "github_oidc_role_arn" {
+  value = module.iam.github_actions_role_arn
 }

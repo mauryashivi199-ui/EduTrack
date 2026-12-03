@@ -24,6 +24,30 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
   }
 }
 
+resource "aws_s3_bucket" "frontend" {
+  bucket = "edutrack-${var.environment}-frontend-assets"
+}
+
+resource "aws_s3_bucket_public_access_block" "frontend" {
+  bucket                  = aws_s3_bucket.frontend.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
 output "documents_bucket_name" {
   value = aws_s3_bucket.documents.bucket
+}
+
+output "frontend_bucket_id" {
+  value = aws_s3_bucket.frontend.id
+}
+
+output "frontend_bucket_arn" {
+  value = aws_s3_bucket.frontend.arn
+}
+
+output "frontend_bucket_regional_domain_name" {
+  value = aws_s3_bucket.frontend.bucket_regional_domain_name
 }
