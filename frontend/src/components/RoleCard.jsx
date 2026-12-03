@@ -1,8 +1,11 @@
-export default function RoleCard({ title, scope, modules }) {
+export default function RoleCard({ title, scope, icon, modules }) {
   return (
     <article className="role-card">
       <div className="role-card__header">
-        <h2>{title}</h2>
+        <div className="role-card__title">
+          {icon && <span className="role-card__icon">{icon}</span>}
+          <h2>{title}</h2>
+        </div>
         <span className="role-card__badge">{scope}</span>
       </div>
       <ul>

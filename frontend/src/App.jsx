@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import EduBotWidget from './components/EduBotWidget.jsx';
 import LandingDashboard from './pages/LandingDashboard.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterInstitutionPage from './pages/RegisterInstitutionPage.jsx';
@@ -53,6 +54,7 @@ export default function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <EduBotWidget />
       </BrowserRouter>
     </AuthProvider>
   );

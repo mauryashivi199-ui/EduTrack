@@ -20,3 +20,23 @@ export function authenticate(req, res, next) {
     return res.status(401).json({ error: 'Invalid or expired access token' });
   }
 }
+
+export function authenticateOptional(req, _res, next) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) {
+    req.user = null;
+    return next();
+  }
+  const token = header.slice(7);
+  try {
+    const payload = jwt.verify(token, env.jwtAccessSecret);
+    req.user = {
+      id: payload.sub,
+      institutionId: payload.institutionId || null,
+      role: payload.role,
+    };
+  } catch {
+    req.user = null;
+  }
+  return next();
+}

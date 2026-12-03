@@ -11,6 +11,7 @@ import assignmentsRoutes from './assignments.routes.js';
 import timetableRoutes from './timetable.routes.js';
 import feesRoutes from './fees.routes.js';
 import notificationsRoutes from './notifications.routes.js';
+import aiRoutes from './ai.routes.js';
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.use('/assignments', assignmentsRoutes);
 router.use('/timetable', timetableRoutes);
 router.use('/fees', feesRoutes);
 router.use('/notifications', notificationsRoutes);
+router.use('/ai', aiRoutes);
 router.use('/', directoryRoutes);
 router.use('/', attendanceRoutes);
 
