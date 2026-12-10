@@ -88,24 +88,51 @@ export async function getAttendanceSummary({ tenantId, role, userId }) {
 
 export async function getAnalyticsOverview({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
-    const [studentsRes, facultyRes, departmentsRes, attendanceRes, deptBreakdownRes] =
-      await Promise.all([
-        client.query('SELECT COUNT(*)::int AS count FROM students'),
-        client.query('SELECT COUNT(*)::int AS count FROM faculty'),
-        client.query('SELECT COUNT(*)::int AS count FROM departments'),
-        client.query(
-          `SELECT COUNT(*)::int AS total,
-                  COUNT(*) FILTER (WHERE status IN ('present', 'late', 'excused'))::int AS present
-           FROM attendance_records`
-        ),
-        client.query(
-          `SELECT d.code, d.name, COUNT(st.id)::int AS student_count
-           FROM departments d
-           LEFT JOIN students st ON st.department_id = d.id
-           GROUP BY d.id, d.code, d.name
-           ORDER BY student_count DESC, d.code ASC`
-        ),
-      ]);
+    const [
+      studentsRes,
+      facultyRes,
+      departmentsRes,
+      attendanceRes,
+      deptBreakdownRes,
+      deptAttendanceRes,
+      subjectPerfRes,
+    ] = await Promise.all([
+      client.query('SELECT COUNT(*)::int AS count FROM students'),
+      client.query('SELECT COUNT(*)::int AS count FROM faculty'),
+      client.query('SELECT COUNT(*)::int AS count FROM departments'),
+      client.query(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE status IN ('present', 'late', 'excused'))::int AS present
+         FROM attendance_records`
+      ),
+      client.query(
+        `SELECT d.code, d.name, COUNT(st.id)::int AS student_count
+         FROM departments d
+         LEFT JOIN students st ON st.department_id = d.id
+         GROUP BY d.id, d.code, d.name
+         ORDER BY student_count DESC, d.code ASC`
+      ),
+      client.query(
+        `SELECT d.code, d.name,
+                COUNT(ar.id)::int AS total,
+                COUNT(ar.id) FILTER (WHERE ar.status IN ('present', 'late', 'excused'))::int AS present
+         FROM departments d
+         LEFT JOIN students st ON st.department_id = d.id
+         LEFT JOIN attendance_records ar ON ar.student_id = st.id
+         GROUP BY d.id, d.code, d.name
+         HAVING COUNT(ar.id) > 0
+         ORDER BY d.code ASC`
+      ),
+      client.query(
+        `SELECT sub.code, sub.name,
+                ROUND(AVG((er.marks_obtained / NULLIF(er.max_marks, 0)) * 100), 1)::float AS avg_pct,
+                COUNT(er.id)::int AS evaluated_count
+         FROM exam_results er
+         JOIN subjects sub ON sub.id = er.subject_id
+         GROUP BY sub.id, sub.code, sub.name
+         ORDER BY avg_pct DESC`
+      ),
+    ]);
 
     let institutionsCount = 1;
     if (role === 'super_admin' && !tenantId) {
@@ -124,6 +151,12 @@ export async function getAnalyticsOverview({ tenantId, role }) {
       departmentsCount: departmentsRes.rows[0].count,
       averageAttendancePct,
       departmentBreakdown: deptBreakdownRes.rows,
+      departmentAttendance: deptAttendanceRes.rows.map((d) => ({
+        code: d.code,
+        name: d.name,
+        percentage: d.total > 0 ? Number(((d.present / d.total) * 100).toFixed(1)) : 0,
+      })),
+      subjectPerformance: subjectPerfRes.rows,
     };
   });
 }

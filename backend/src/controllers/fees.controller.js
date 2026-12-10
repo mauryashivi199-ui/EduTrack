@@ -1,5 +1,6 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
+  assignFeeToStudent,
   createFeeStructure,
   listFeeStructures,
   listStudentFees,
@@ -38,4 +39,14 @@ export const postPayment = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
   res.status(201).json(result);
+});
+
+export const postAssignFee = asyncHandler(async (req, res) => {
+  const studentFee = await assignFeeToStudent({
+    tenantId: req.tenantId,
+    role: req.user.role,
+    studentId: req.body.studentId,
+    feeStructureId: req.body.feeStructureId,
+  });
+  res.status(201).json({ studentFee });
 });

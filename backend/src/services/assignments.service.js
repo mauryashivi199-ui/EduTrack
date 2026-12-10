@@ -105,3 +105,20 @@ export async function listSubmissions({ tenantId, role, assignmentId = null, use
     return res.rows;
   });
 }
+
+export async function gradeSubmission({ tenantId, role, submissionId, score, remarks = null }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `UPDATE submissions
+       SET score = $1,
+           remarks = COALESCE($2, remarks)
+       WHERE id = $3
+       RETURNING id, assignment_id, student_id, score, remarks, submitted_at`,
+      [score, remarks, submissionId]
+    );
+    if (res.rowCount === 0) {
+      throw new AppError(404, 'Submission not found');
+    }
+    return res.rows[0];
+  });
+}

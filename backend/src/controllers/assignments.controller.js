@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
   createAssignment,
+  gradeSubmission,
   listAssignments,
   listSubmissions,
   submitAssignment,
@@ -40,4 +41,15 @@ export const getSubmissions = asyncHandler(async (req, res) => {
     userId: req.user.id,
   });
   res.status(200).json({ submissions });
+});
+
+export const patchSubmissionGrade = asyncHandler(async (req, res) => {
+  const submission = await gradeSubmission({
+    tenantId: req.tenantId,
+    role: req.user.role,
+    submissionId: req.params.id,
+    score: req.body.score,
+    remarks: req.body.remarks,
+  });
+  res.status(200).json({ submission });
 });

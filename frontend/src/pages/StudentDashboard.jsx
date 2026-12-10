@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Award, Bell, BookOpenCheck, Calendar, CalendarCheck, CreditCard } from 'lucide-react';
+import {
+  Award,
+  Bell,
+  BookOpenCheck,
+  Calendar,
+  CalendarCheck,
+  Check,
+  CreditCard,
+  Download,
+  User,
+} from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout.jsx';
 import { AttendanceTrendChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { downloadCsv } from '../utils/exportCsv.js';
 
 const DAY_NAMES = {
   1: 'Monday',
@@ -17,6 +28,7 @@ const DAY_NAMES = {
 export default function StudentDashboard() {
   const { accessToken, institutionSlug } = useAuth();
   const [activeTab, setActiveTab] = useState('attendance');
+  const [profile, setProfile] = useState(null);
   const [summary, setSummary] = useState({ total_sessions: 0, attended_sessions: 0, percentage: 0 });
   const [results, setResults] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -30,7 +42,8 @@ export default function StudentDashboard() {
 
   const loadData = async () => {
     try {
-      const [attRes, exRes, assignRes, subRes, ttRes, feeRes, notifRes] = await Promise.all([
+      const [meRes, attRes, exRes, assignRes, subRes, ttRes, feeRes, notifRes] = await Promise.all([
+        apiRequest('/students/me', { token: accessToken }),
         apiRequest('/attendance/summary', { token: accessToken }),
         apiRequest('/exams/results', { token: accessToken }),
         apiRequest('/assignments', { token: accessToken }),
@@ -39,6 +52,7 @@ export default function StudentDashboard() {
         apiRequest('/fees/student-fees', { token: accessToken }),
         apiRequest('/notifications', { token: accessToken }),
       ]);
+      setProfile(meRes.student || null);
       if (attRes.summary && !Array.isArray(attRes.summary)) {
         setSummary(attRes.summary);
       }
@@ -75,6 +89,29 @@ export default function StudentDashboard() {
     }
   };
 
+  const handleMarkRead = async (notificationId) => {
+    try {
+      await apiRequest(`/notifications/${notificationId}/read`, {
+        method: 'PATCH',
+        token: accessToken,
+      });
+      await loadData();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDownloadReport = () => {
+    const rows = [
+      ['Student Name', profile?.name || '', 'Enrollment #', profile?.enrollment_number || ''],
+      ['Department', profile?.department_name || '', 'Attendance %', `${summary.percentage}%`],
+      ['', '', '', ''],
+      ['Exam', 'Subject', 'Marks', 'Grade'],
+      ...results.map((r) => [r.exam_name, r.subject_name, `${r.marks_obtained}/${r.max_marks}`, r.grade || '-']),
+    ];
+    downloadCsv(`${profile?.enrollment_number || 'student'}-academic-report.csv`, ['Field / Exam', 'Value / Subject', 'Detail / Marks', 'Status / Grade'], rows);
+  };
+
   const studentTrend = [
     { label: 'Jul', value: 85 },
     { label: 'Aug', value: 88 },
@@ -84,14 +121,14 @@ export default function StudentDashboard() {
     { label: 'Current', value: summary.percentage || 100 },
   ];
 
-  const submittedIds = new Set(submissions.map((s) => s.assignment_id));
+  const submissionByAssign = new Map(submissions.map((s) => [s.assignment_id, s]));
 
   return (
     <DashboardLayout
       title="Student Academic Portal"
-      subtitle="Attendance standing, AKTU marks, weekly timetable, assignments, and fee receipts"
+      subtitle="Profile, attendance standing, AKTU marks, weekly timetable, assignments & report download"
       institutionSlug={institutionSlug || 'mgimt'}
-      institutionName="M.G. Institute of Management & Technology (MGIMT)"
+      institutionName={profile?.institution_name || 'M.G. Institute of Management & Technology (MGIMT)'}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
@@ -100,6 +137,7 @@ export default function StudentDashboard() {
         { id: 'assignments', label: 'Assignments', icon: <BookOpenCheck size={16} /> },
         { id: 'timetable', label: 'Timetable', icon: <Calendar size={16} /> },
         { id: 'fees', label: 'Fee Status', icon: <CreditCard size={16} /> },
+        { id: 'profile', label: 'My Profile', icon: <User size={16} /> },
         { id: 'notifications', label: 'Notifications', icon: <Bell size={16} /> },
       ]}
     >
@@ -142,16 +180,32 @@ export default function StudentDashboard() {
       </div>
 
       {activeTab === 'attendance' && (
-        <AttendanceTrendChart
-          title="My Monthly Attendance Progress"
-          subtitle="Keep attendance above 75% for AKTU semester exam eligibility"
-          points={studentTrend}
-        />
+        <>
+          <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <h2>Download Academic &amp; Attendance Report</h2>
+              <p className="panel__sub">Export your attendance percentage and AKTU internal marks as CSV</p>
+            </div>
+            <button type="button" className="btn btn--primary" onClick={handleDownloadReport}>
+              <Download size={15} /> Download Report
+            </button>
+          </div>
+          <AttendanceTrendChart
+            title="My Monthly Attendance Progress"
+            subtitle="Keep attendance above 75% for AKTU semester exam eligibility"
+            points={studentTrend}
+          />
+        </>
       )}
 
       {activeTab === 'results' && (
         <section className="panel">
-          <div className="panel__header"><h2>Published Exam Results</h2></div>
+          <div className="panel__header">
+            <h2>Published Exam Results</h2>
+            <button type="button" className="btn btn--sm btn--secondary" onClick={handleDownloadReport}>
+              <Download size={14} /> Download Marks CSV
+            </button>
+          </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -187,41 +241,47 @@ export default function StudentDashboard() {
                   <th>Assignment</th>
                   <th>Subject</th>
                   <th>Due Date</th>
-                  <th>Submission</th>
+                  <th>Submission &amp; Score</th>
                 </tr>
               </thead>
               <tbody>
-                {assignments.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <strong>{a.title}</strong>
-                      <div className="inst-cell__sub">{a.description}</div>
-                    </td>
-                    <td>{a.subject_name}</td>
-                    <td>{new Date(a.due_at).toLocaleDateString()}</td>
-                    <td>
-                      {submittedIds.has(a.id) ? (
-                        <span className="pill pill--active">Submitted</span>
-                      ) : (
-                        <div className="actions-cell">
-                          <input
-                            className="mini-input"
-                            placeholder="Submission note / link..."
-                            value={remarksMap[a.id] || ''}
-                            onChange={(e) => setRemarksMap((p) => ({ ...p, [a.id]: e.target.value }))}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn--sm btn--primary"
-                            onClick={() => handleSubmitAssignment(a.id)}
-                          >
-                            Submit
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {assignments.map((a) => {
+                  const sub = submissionByAssign.get(a.id);
+                  return (
+                    <tr key={a.id}>
+                      <td>
+                        <strong>{a.title}</strong>
+                        <div className="inst-cell__sub">{a.description}</div>
+                      </td>
+                      <td>{a.subject_name}</td>
+                      <td>{new Date(a.due_at).toLocaleDateString()}</td>
+                      <td>
+                        {sub ? (
+                          <div className="actions-cell">
+                            <span className="pill pill--active">Submitted</span>
+                            {sub.score !== null && <span className="plan-tag">Score: {sub.score}</span>}
+                          </div>
+                        ) : (
+                          <div className="actions-cell">
+                            <input
+                              className="mini-input"
+                              placeholder="Submission note / link..."
+                              value={remarksMap[a.id] || ''}
+                              onChange={(e) => setRemarksMap((p) => ({ ...p, [a.id]: e.target.value }))}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn--sm btn--primary"
+                              onClick={() => handleSubmitAssignment(a.id)}
+                            >
+                              Submit
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -266,16 +326,61 @@ export default function StudentDashboard() {
         </section>
       )}
 
+      {activeTab === 'profile' && (
+        <section className="panel">
+          <div className="panel__header"><h2>Student Academic Profile</h2></div>
+          {profile ? (
+            <div className="profile-banner">
+              <div>
+                <strong>{profile.name}</strong>
+                <p>{profile.department_name || 'Engineering'} ({profile.department_code || 'AKTU'})</p>
+              </div>
+              <div>
+                <code>{profile.enrollment_number}</code>
+                <p>{profile.email}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="empty-cell">Loading student profile...</p>
+          )}
+        </section>
+      )}
+
       {activeTab === 'notifications' && (
         <section className="panel">
           <div className="panel__header"><h2>Notifications</h2></div>
-          <ul className="simple-list">
-            {notifications.map((n) => (
-              <li key={n.id}>
-                <strong>{n.title}:</strong> {n.message}
-              </li>
-            ))}
-          </ul>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Message</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notifications.map((n) => (
+                  <tr key={n.id}>
+                    <td><strong>{n.title}</strong></td>
+                    <td>{n.message}</td>
+                    <td>
+                      {n.is_read ? (
+                        <span className="pill pill--active">Read</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--secondary"
+                          onClick={() => handleMarkRead(n.id)}
+                        >
+                          <Check size={12} /> Mark Read
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </DashboardLayout>

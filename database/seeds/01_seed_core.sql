@@ -467,6 +467,33 @@ BEGIN
             (i_mgimt, 'AKTU Odd Sem Exam Form (Code 649)', 'All B.Tech (CSE, IT, CE, ME, EE) and MBA students at MGIMT Lucknow must verify AKTU exam forms before Friday.'),
             (i_mgimt, 'BTE Diploma Practical Schedule (Code 2288)', 'Polytechnic practical viva schedule has been released by BTE Department.'),
             (i_mgimt, 'AWS & DevOps Campus Workshop', 'Hands-on Docker, Terraform & CI/CD workshop in Seminar Hall B this Saturday at 10:00 AM.');
+
+        -- Faculty Subject Allocations & Student Enrollments
+        INSERT INTO faculty_subjects (institution_id, faculty_id, subject_id, section_id, academic_session_id) VALUES
+            (i_mgimt, fac_1, sub_cloud, sec_cse_a, sess_id),
+            (i_mgimt, fac_1, sub_dbms, sec_cse_a, sess_id),
+            (i_mgimt, fac_2, sub_web, sec_it_a, sess_id),
+            (i_mgimt, fac_3, sub_struct, sec_ce_a, sess_id),
+            (i_mgimt, fac_4, sub_thermo, sec_me_a, sess_id),
+            (i_mgimt, fac_5, sub_power, sec_ee_a, sess_id);
+
+        INSERT INTO student_enrollments (institution_id, student_id, academic_session_id, class_id, section_id) VALUES
+            (i_mgimt, stu_1, sess_id, cls_cse5, sec_cse_a),
+            (i_mgimt, stu_2, sess_id, cls_cse5, sec_cse_a),
+            (i_mgimt, stu_3, sess_id, cls_cse5, sec_cse_b),
+            (i_mgimt, stu_4, sess_id, cls_it5, sec_it_a),
+            (i_mgimt, stu_6, sess_id, cls_ce5, sec_ce_a),
+            (i_mgimt, stu_7, sess_id, cls_me5, sec_me_a),
+            (i_mgimt, stu_8, sess_id, cls_ee5, sec_ee_a);
+
+        -- Sample Submission & Audit Logs
+        INSERT INTO submissions (institution_id, assignment_id, student_id, remarks, score)
+        SELECT i_mgimt, a.id, stu_2, 'Completed Terraform VPC & ALB setup in ap-south-1', 19
+        FROM assignments a WHERE a.institution_id = i_mgimt AND a.title = 'Terraform AWS VPC Lab' LIMIT 1;
+
+        INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, metadata) VALUES
+            (i_mgimt, u_sa, 'institution.approved', 'institution', '{"slug":"mgimt","aktuCode":"649"}'::jsonb),
+            (i_mgimt, u_sa, 'subscription.activated', 'subscription', '{"plan":"growth"}'::jsonb);
     END IF;
 
     -- Sibling AKTU Lucknow Colleges (strictly isolated via PostgreSQL RLS)

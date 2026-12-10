@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   getAssignments,
   getSubmissions,
+  patchSubmissionGrade,
   postAssignment,
   postSubmission,
 } from '../controllers/assignments.controller.js';
@@ -26,11 +27,17 @@ const submissionSchema = z.object({
   remarks: z.string().max(1000).optional(),
 });
 
+const gradeSchema = z.object({
+  score: z.number().min(0).max(1000),
+  remarks: z.string().max(1000).optional(),
+});
+
 router.use(authenticate, resolveTenant);
 
 router.get('/', getAssignments);
 router.post('/', authorize('faculty', 'institution_admin'), validate(createAssignmentSchema), postAssignment);
 router.post('/:id/submissions', authorize('student'), validate(submissionSchema), postSubmission);
+router.patch('/submissions/:id/grade', authorize('faculty', 'institution_admin'), validate(gradeSchema), patchSubmissionGrade);
 router.get('/submissions', getSubmissions);
 
 export default router;

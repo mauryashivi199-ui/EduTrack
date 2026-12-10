@@ -5,16 +5,20 @@ import {
   Calendar,
   ClipboardCheck,
   CreditCard,
+  Download,
   FileSpreadsheet,
+  FileText,
   GraduationCap,
   Layers,
   LayoutDashboard,
+  Trash2,
   Users,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout.jsx';
 import { AttendanceTrendChart, HorizontalBarChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { downloadCsv } from '../utils/exportCsv.js';
 
 const DAY_NAMES = {
   1: 'Monday',
@@ -41,20 +45,40 @@ export default function InstitutionAdminDashboard() {
   const [overview, setOverview] = useState(null);
   const [departments, setDepartments] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [subjects, setSubjects] = useState([]);
   const [sections, setSections] = useState([]);
   const [students, setStudents] = useState([]);
   const [faculty, setFaculty] = useState([]);
+  const [allocations, setAllocations] = useState([]);
   const [attendanceSummary, setAttendanceSummary] = useState([]);
   const [exams, setExams] = useState([]);
+  const [examResults, setExamResults] = useState([]);
+  const [feeStructures, setFeeStructures] = useState([]);
   const [fees, setFees] = useState([]);
   const [timetable, setTimetable] = useState([]);
   const [notifications, setNotifications] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
   const [deptForm, setDeptForm] = useState({ name: '', code: '' });
+  const [courseForm, setCourseForm] = useState({ departmentId: '', name: '', code: '', durationYears: 4 });
+  const [sessionForm, setSessionForm] = useState({
+    name: '',
+    startDate: '2027-02-01',
+    endDate: '2027-06-30',
+    isCurrent: false,
+  });
+  const [subjectForm, setSubjectForm] = useState({ courseId: '', name: '', code: '', credits: 4 });
+  const [allocForm, setAllocForm] = useState({
+    facultyId: '',
+    subjectId: '',
+    sectionId: '',
+    academicSessionId: '',
+  });
   const [studentForm, setStudentForm] = useState({
     name: '',
     email: '',
@@ -70,6 +94,31 @@ export default function InstitutionAdminDashboard() {
     employeeCode: '',
     designation: 'Assistant Professor',
   });
+  const [examForm, setExamForm] = useState({
+    academicSessionId: '',
+    name: '',
+    examType: 'internal',
+    startDate: new Date().toISOString().slice(0, 10),
+  });
+  const [ttForm, setTtForm] = useState({
+    academicSessionId: '',
+    sectionId: '',
+    effectiveFrom: new Date().toISOString().slice(0, 10),
+    dayOfWeek: 1,
+    startTime: '09:30',
+    endTime: '10:30',
+    subjectId: '',
+    facultyId: '',
+    roomNumber: 'MGIMT-101',
+  });
+  const [feeStructForm, setFeeStructForm] = useState({
+    courseId: '',
+    academicSessionId: '',
+    title: '',
+    amount: 45000,
+    dueDate: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10),
+  });
+  const [assignFeeForm, setAssignFeeForm] = useState({ studentId: '', feeStructureId: '' });
   const [noticeForm, setNoticeForm] = useState({ title: '', message: '' });
 
   const targetInstitutionId = inspectInstitution?.id || null;
@@ -77,32 +126,98 @@ export default function InstitutionAdminDashboard() {
   const loadAll = async () => {
     const reqOpts = { token: accessToken, institutionId: targetInstitutionId };
     try {
-      const [prof, ov, dept, crs, sec, stu, fac, att, ex, fe, tt, notif] = await Promise.all([
+      const [
+        prof,
+        ov,
+        dept,
+        crs,
+        sess,
+        subj,
+        sec,
+        stu,
+        fac,
+        alloc,
+        att,
+        ex,
+        exRes,
+        fStruct,
+        fe,
+        tt,
+        notif,
+        logs,
+      ] = await Promise.all([
         apiRequest('/institutions/current', reqOpts),
         apiRequest('/analytics/overview', reqOpts),
         apiRequest('/academic/departments', reqOpts),
         apiRequest('/academic/courses', reqOpts),
+        apiRequest('/academic/sessions', reqOpts),
+        apiRequest('/academic/subjects', reqOpts),
         apiRequest('/academic/sections', reqOpts),
         apiRequest('/students', reqOpts),
         apiRequest('/faculty', reqOpts),
+        apiRequest('/faculty/allocations', reqOpts),
         apiRequest('/attendance/summary', reqOpts),
         apiRequest('/exams', reqOpts),
+        apiRequest('/exams/results', reqOpts),
+        apiRequest('/fees/structures', reqOpts),
         apiRequest('/fees/student-fees', reqOpts),
         apiRequest('/timetable', reqOpts),
         apiRequest('/notifications', reqOpts),
+        apiRequest('/audit-logs?limit=30', reqOpts),
       ]);
       setProfile(prof.institution);
       setOverview(ov.overview);
       setDepartments(dept.departments || []);
       setCourses(crs.courses || []);
+      setSessions(sess.sessions || []);
+      setSubjects(subj.subjects || []);
       setSections(sec.sections || []);
       setStudents(stu.students || []);
       setFaculty(fac.faculty || []);
+      setAllocations(alloc.allocations || []);
       setAttendanceSummary(Array.isArray(att.summary) ? att.summary : []);
       setExams(ex.exams || []);
+      setExamResults(exRes.results || []);
+      setFeeStructures(fStruct.feeStructures || []);
       setFees(fe.studentFees || []);
       setTimetable(tt.entries || []);
       setNotifications(notif.notifications || []);
+      setAuditLogs(logs.logs || []);
+
+      const firstDept = dept.departments?.[0]?.id || '';
+      const firstCourse = crs.courses?.[0]?.id || '';
+      const firstSess = sess.sessions?.[0]?.id || '';
+      const firstSubj = subj.subjects?.[0]?.id || '';
+      const firstSec = sec.sections?.[0]?.section_id || '';
+      const firstFac = fac.faculty?.[0]?.id || '';
+      const firstStu = stu.students?.[0]?.id || '';
+      const firstFeeStruct = fStruct.feeStructures?.[0]?.id || '';
+
+      setCourseForm((p) => ({ ...p, departmentId: p.departmentId || firstDept }));
+      setSubjectForm((p) => ({ ...p, courseId: p.courseId || firstCourse }));
+      setAllocForm((p) => ({
+        facultyId: p.facultyId || firstFac,
+        subjectId: p.subjectId || firstSubj,
+        sectionId: p.sectionId || firstSec,
+        academicSessionId: p.academicSessionId || firstSess,
+      }));
+      setExamForm((p) => ({ ...p, academicSessionId: p.academicSessionId || firstSess }));
+      setTtForm((p) => ({
+        ...p,
+        academicSessionId: p.academicSessionId || firstSess,
+        sectionId: p.sectionId || firstSec,
+        subjectId: p.subjectId || firstSubj,
+        facultyId: p.facultyId || firstFac,
+      }));
+      setFeeStructForm((p) => ({
+        ...p,
+        courseId: p.courseId || firstCourse,
+        academicSessionId: p.academicSessionId || firstSess,
+      }));
+      setAssignFeeForm((p) => ({
+        studentId: p.studentId || firstStu,
+        feeStructureId: p.feeStructureId || firstFeeStruct,
+      }));
     } catch (err) {
       setError(err.message);
     }
@@ -112,130 +227,22 @@ export default function InstitutionAdminDashboard() {
     loadAll();
   }, [targetInstitutionId]);
 
-  const handleCreateDepartment = async (e) => {
-    e.preventDefault();
+  const runMutation = async (path, method, body, message) => {
     setError('');
     setSuccessMsg('');
     try {
-      await apiRequest('/academic/departments', {
-        method: 'POST',
+      await apiRequest(path, {
+        method,
         token: accessToken,
         institutionId: targetInstitutionId,
-        body: deptForm,
+        body,
       });
-      setDeptForm({ name: '', code: '' });
-      setSuccessMsg('Department created successfully.');
+      if (message) setSuccessMsg(message);
       await loadAll();
+      return true;
     } catch (err) {
       setError(err.message);
-    }
-  };
-
-  const handleCreateStudent = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccessMsg('');
-    try {
-      await apiRequest('/students', {
-        method: 'POST',
-        token: accessToken,
-        institutionId: targetInstitutionId,
-        body: {
-          ...studentForm,
-          departmentId: studentForm.departmentId || null,
-        },
-      });
-      setStudentForm({ name: '', email: '', password: '', departmentId: '', enrollmentNumber: '' });
-      setSuccessMsg('Student enrolled successfully.');
-      await loadAll();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleCreateFaculty = async (e) => {
-    e.preventDefault();
-    setError('');
-    setSuccessMsg('');
-    try {
-      await apiRequest('/faculty', {
-        method: 'POST',
-        token: accessToken,
-        institutionId: targetInstitutionId,
-        body: {
-          ...facultyForm,
-          departmentId: facultyForm.departmentId || null,
-        },
-      });
-      setFacultyForm({
-        name: '',
-        email: '',
-        password: '',
-        departmentId: '',
-        employeeCode: '',
-        designation: 'Assistant Professor',
-      });
-      setSuccessMsg('Faculty member added successfully.');
-      await loadAll();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleToggleExamPublish = async (exam) => {
-    setError('');
-    try {
-      await apiRequest(`/exams/${exam.id}/publish`, {
-        method: 'PATCH',
-        token: accessToken,
-        institutionId: targetInstitutionId,
-        body: { isPublished: !exam.is_published },
-      });
-      await loadAll();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleRecordPayment = async (feeRow) => {
-    const remaining = Number(feeRow.amount_due) - Number(feeRow.amount_paid);
-    if (remaining <= 0) return;
-    setError('');
-    setSuccessMsg('');
-    try {
-      await apiRequest('/fees/payments', {
-        method: 'POST',
-        token: accessToken,
-        institutionId: targetInstitutionId,
-        body: {
-          studentFeeId: feeRow.id,
-          amount: remaining,
-          paymentMethod: 'UPI / Portal',
-          transactionRef: `TXN-${Date.now()}`,
-        },
-      });
-      setSuccessMsg(`Recorded ₹${remaining} payment for ${feeRow.student_name}.`);
-      await loadAll();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleSendNotice = async (e) => {
-    e.preventDefault();
-    setError('');
-    try {
-      await apiRequest('/notifications', {
-        method: 'POST',
-        token: accessToken,
-        institutionId: targetInstitutionId,
-        body: noticeForm,
-      });
-      setNoticeForm({ title: '', message: '' });
-      setSuccessMsg('Announcement broadcasted.');
-      await loadAll();
-    } catch (err) {
-      setError(err.message);
+      return false;
     }
   };
 
@@ -246,6 +253,18 @@ export default function InstitutionAdminDashboard() {
   const deptBars = (overview?.departmentBreakdown || []).map((d) => ({
     label: `${d.code} — ${d.name}`,
     value: d.student_count,
+  }));
+
+  const deptAttendanceBars = (overview?.departmentAttendance || []).map((d) => ({
+    label: `${d.code} — ${d.name}`,
+    value: d.percentage,
+    color: d.percentage < 75 ? '#ef4444' : 'linear-gradient(90deg, #10b981, #06b6d4)',
+  }));
+
+  const subjectPerfBars = (overview?.subjectPerformance || []).map((s) => ({
+    label: `${s.code} — ${s.name}`,
+    value: s.avg_pct,
+    color: 'linear-gradient(90deg, #6366f1, #ec4899)',
   }));
 
   const filteredStudents = students.filter((st) => {
@@ -266,21 +285,22 @@ export default function InstitutionAdminDashboard() {
   return (
     <DashboardLayout
       title={activeName}
-      subtitle="Institution Admin Portal · Departments, Sections, Students, Faculty, Exams & Fees"
+      subtitle="Institution Admin Portal · Full CRUD, Subject Allocation, Exams, Fees & CSV Exports"
       institutionSlug={activeSlug}
       institutionName={activeName}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
-        { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
-        { id: 'departments', label: 'Departments & Sections', icon: <Layers size={16} /> },
-        { id: 'students', label: 'Students', icon: <GraduationCap size={16} /> },
-        { id: 'faculty', label: 'Faculty', icon: <Users size={16} /> },
-        { id: 'attendance', label: 'Attendance Reports', icon: <ClipboardCheck size={16} /> },
+        { id: 'overview', label: 'Overview & Analytics', icon: <LayoutDashboard size={16} /> },
+        { id: 'departments', label: 'Academics & Allocations', icon: <Layers size={16} /> },
+        { id: 'students', label: 'Students CRUD', icon: <GraduationCap size={16} /> },
+        { id: 'faculty', label: 'Faculty CRUD', icon: <Users size={16} /> },
+        { id: 'attendance', label: 'Attendance & Export', icon: <ClipboardCheck size={16} /> },
         { id: 'exams', label: 'Exams & Results', icon: <FileSpreadsheet size={16} /> },
-        { id: 'timetable', label: 'Timetable', icon: <Calendar size={16} /> },
-        { id: 'fees', label: 'Fee Records', icon: <CreditCard size={16} /> },
+        { id: 'timetable', label: 'Timetable Builder', icon: <Calendar size={16} /> },
+        { id: 'fees', label: 'Fees & Payments', icon: <CreditCard size={16} /> },
         { id: 'notifications', label: 'Announcements', icon: <Bell size={16} /> },
+        { id: 'audit', label: 'Audit Logs', icon: <FileText size={16} /> },
       ]}
     >
       {error && <div className="alert alert--error">{error}</div>}
@@ -293,7 +313,7 @@ export default function InstitutionAdminDashboard() {
             <span className="stat-icon stat-icon--indigo"><BookOpen size={18} /></span>
           </div>
           <strong>{overview?.departmentsCount ?? departments.length}</strong>
-          <small>{sections.length} active class sections</small>
+          <small>{sections.length} active sections</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -309,7 +329,7 @@ export default function InstitutionAdminDashboard() {
             <span className="stat-icon stat-icon--amber"><Users size={18} /></span>
           </div>
           <strong>{overview?.facultyCount ?? faculty.length}</strong>
-          <small>Across CSE, IT, CE, ME, EE</small>
+          <small>{allocations.length} subject allocations</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -356,6 +376,21 @@ export default function InstitutionAdminDashboard() {
               items={deptBars}
               valueSuffix=" students"
             />
+            <HorizontalBarChart
+              title="Department-Wise Attendance %"
+              subtitle="Live lecture attendance rate across branches"
+              items={deptAttendanceBars}
+              valueSuffix="%"
+            />
+          </div>
+
+          <div className="charts-grid">
+            <HorizontalBarChart
+              title="Subject-Wise Exam Performance"
+              subtitle="Average marks percentage across evaluated subjects"
+              items={subjectPerfBars}
+              valueSuffix="%"
+            />
             <AttendanceTrendChart
               title="Weekly Campus Attendance"
               subtitle="Daily attendance consistency across sections"
@@ -371,10 +406,18 @@ export default function InstitutionAdminDashboard() {
             <div className="panel__header">
               <div>
                 <h2>Departments ({departments.length})</h2>
-                <p className="panel__sub">CSE, IT, CE, ME, EE, ECE, AIML, MBA &amp; BTE Polytechnic</p>
+                <p className="panel__sub">Create and manage engineering &amp; management branches</p>
               </div>
             </div>
-            <form className="inline-form" onSubmit={handleCreateDepartment}>
+            <form
+              className="inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (await runMutation('/academic/departments', 'POST', deptForm, 'Department created.')) {
+                  setDeptForm({ name: '', code: '' });
+                }
+              }}
+            >
               <input
                 placeholder="Department Name"
                 required
@@ -389,76 +432,194 @@ export default function InstitutionAdminDashboard() {
               />
               <button type="submit" className="btn btn--primary">Add Department</button>
             </form>
-            <div className="dept-cards-grid">
-              {departments.map((d) => (
-                <div key={d.id} className="dept-card">
-                  <span className="dept-card__code">{d.code}</span>
-                  <strong>{d.name}</strong>
-                </div>
-              ))}
-            </div>
           </section>
 
           <section className="panel">
             <div className="panel__header">
               <div>
-                <h2>Courses Catalog ({courses.length})</h2>
-                <p className="panel__sub">AKTU &amp; BTE degree and diploma programs offered</p>
+                <h2>Courses &amp; Subjects ({courses.length} Courses · {subjects.length} Subjects)</h2>
               </div>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Course Code</th>
-                    <th>Program Name</th>
-                    <th>Department</th>
-                    <th>Duration</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {courses.map((c) => (
-                    <tr key={c.id}>
-                      <td><code>{c.code}</code></td>
-                      <td><strong>{c.name}</strong></td>
-                      <td>{c.department_name}</td>
-                      <td>{c.duration_years} Years</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <form
+              className="inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (
+                  await runMutation(
+                    '/academic/courses',
+                    'POST',
+                    { ...courseForm, durationYears: Number(courseForm.durationYears) },
+                    'Course added.'
+                  )
+                ) {
+                  setCourseForm((p) => ({ ...p, name: '', code: '' }));
+                }
+              }}
+            >
+              <select
+                required
+                value={courseForm.departmentId}
+                onChange={(e) => setCourseForm((p) => ({ ...p, departmentId: e.target.value }))}
+              >
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>{d.code} — {d.name}</option>
+                ))}
+              </select>
+              <input
+                placeholder="Course Name (e.g. B.Tech Robotics)"
+                required
+                value={courseForm.name}
+                onChange={(e) => setCourseForm((p) => ({ ...p, name: e.target.value }))}
+              />
+              <input
+                placeholder="Code (e.g. BTECH-ROB)"
+                required
+                value={courseForm.code}
+                onChange={(e) => setCourseForm((p) => ({ ...p, code: e.target.value }))}
+              />
+              <input
+                type="number"
+                min={1}
+                max={6}
+                value={courseForm.durationYears}
+                onChange={(e) => setCourseForm((p) => ({ ...p, durationYears: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--primary">Add Course</button>
+            </form>
+
+            <form
+              className="inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (
+                  await runMutation(
+                    '/academic/subjects',
+                    'POST',
+                    { ...subjectForm, credits: Number(subjectForm.credits) },
+                    'Subject added.'
+                  )
+                ) {
+                  setSubjectForm((p) => ({ ...p, name: '', code: '' }));
+                }
+              }}
+            >
+              <select
+                required
+                value={subjectForm.courseId}
+                onChange={(e) => setSubjectForm((p) => ({ ...p, courseId: e.target.value }))}
+              >
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} — {c.name}</option>
+                ))}
+              </select>
+              <input
+                placeholder="Subject Name"
+                required
+                value={subjectForm.name}
+                onChange={(e) => setSubjectForm((p) => ({ ...p, name: e.target.value }))}
+              />
+              <input
+                placeholder="Code (e.g. KCS-601)"
+                required
+                value={subjectForm.code}
+                onChange={(e) => setSubjectForm((p) => ({ ...p, code: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--secondary">Add Subject</button>
+            </form>
           </section>
 
           <section className="panel">
             <div className="panel__header">
               <div>
-                <h2>Class Sections ({sections.length})</h2>
-                <p className="panel__sub">Active semester sections across all branches</p>
+                <h2>Academic Sessions ({sessions.length}) &amp; Faculty Subject Allocation</h2>
               </div>
             </div>
+            <form
+              className="inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (await runMutation('/academic/sessions', 'POST', sessionForm, 'Academic session added.')) {
+                  setSessionForm((p) => ({ ...p, name: '' }));
+                }
+              }}
+            >
+              <input
+                placeholder="Session (e.g. 2027-28 Even Sem)"
+                required
+                value={sessionForm.name}
+                onChange={(e) => setSessionForm((p) => ({ ...p, name: e.target.value }))}
+              />
+              <input
+                type="date"
+                required
+                value={sessionForm.startDate}
+                onChange={(e) => setSessionForm((p) => ({ ...p, startDate: e.target.value }))}
+              />
+              <input
+                type="date"
+                required
+                value={sessionForm.endDate}
+                onChange={(e) => setSessionForm((p) => ({ ...p, endDate: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--secondary">Add Session</button>
+            </form>
+
+            <form
+              className="inline-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                runMutation('/faculty/allocations', 'POST', allocForm, 'Subject allocated to faculty.');
+              }}
+            >
+              <select
+                required
+                value={allocForm.facultyId}
+                onChange={(e) => setAllocForm((p) => ({ ...p, facultyId: e.target.value }))}
+              >
+                {faculty.map((f) => (
+                  <option key={f.id} value={f.id}>{f.name} ({f.employee_code})</option>
+                ))}
+              </select>
+              <select
+                required
+                value={allocForm.subjectId}
+                onChange={(e) => setAllocForm((p) => ({ ...p, subjectId: e.target.value }))}
+              >
+                {subjects.map((s) => (
+                  <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+                ))}
+              </select>
+              <select
+                required
+                value={allocForm.sectionId}
+                onChange={(e) => setAllocForm((p) => ({ ...p, sectionId: e.target.value }))}
+              >
+                {sections.map((sec) => (
+                  <option key={sec.section_id} value={sec.section_id}>{sec.section_name}</option>
+                ))}
+              </select>
+              <button type="submit" className="btn btn--primary">Allocate Subject</button>
+            </form>
+
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Branch</th>
-                    <th>Course</th>
-                    <th>Class</th>
+                    <th>Faculty</th>
+                    <th>Subject</th>
                     <th>Section</th>
+                    <th>Session</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sections.map((s) => (
-                    <tr key={s.section_id}>
-                      <td><code>{s.department_code}</code></td>
-                      <td><strong>{s.course_name}</strong></td>
-                      <td>{s.class_name}</td>
-                      <td><span className="pill pill--active">{s.section_name}</span></td>
+                  {allocations.map((a) => (
+                    <tr key={a.id}>
+                      <td><strong>{a.faculty_name}</strong></td>
+                      <td><code>{a.subject_code}</code> {a.subject_name}</td>
+                      <td><span className="pill pill--active">{a.section_name}</span></td>
+                      <td>{a.session_name}</td>
                     </tr>
                   ))}
-                  {sections.length === 0 && (
-                    <tr><td colSpan="4" className="empty-cell">No sections configured yet.</td></tr>
-                  )}
                 </tbody>
               </table>
             </div>
@@ -471,8 +632,27 @@ export default function InstitutionAdminDashboard() {
           <div className="panel__header">
             <div>
               <h2>Students Directory ({filteredStudents.length})</h2>
-              <p className="panel__sub">Filter by branch or search by name / AKTU enrollment number</p>
+              <p className="panel__sub">Create, filter, update status, delete, or export CSV</p>
             </div>
+            <button
+              type="button"
+              className="btn btn--sm btn--secondary"
+              onClick={() =>
+                downloadCsv(
+                  `${activeSlug}-students.csv`,
+                  ['Name', 'Enrollment #', 'Department', 'Email', 'Status'],
+                  filteredStudents.map((s) => [
+                    s.name,
+                    s.enrollment_number,
+                    s.department_name || 'General',
+                    s.email,
+                    s.status,
+                  ])
+                )
+              }
+            >
+              <Download size={14} /> Export CSV
+            </button>
           </div>
 
           <div className="filter-bar">
@@ -503,7 +683,22 @@ export default function InstitutionAdminDashboard() {
             />
           </div>
 
-          <form className="inline-form" onSubmit={handleCreateStudent}>
+          <form
+            className="inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await runMutation(
+                  '/students',
+                  'POST',
+                  { ...studentForm, departmentId: studentForm.departmentId || null },
+                  'Student enrolled.'
+                )
+              ) {
+                setStudentForm({ name: '', email: '', password: '', departmentId: '', enrollmentNumber: '' });
+              }
+            }}
+          >
             <input
               placeholder="Student Name"
               required
@@ -552,6 +747,7 @@ export default function InstitutionAdminDashboard() {
                   <th>Department</th>
                   <th>Email</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -562,6 +758,31 @@ export default function InstitutionAdminDashboard() {
                     <td>{st.department_name || 'General'}</td>
                     <td>{st.email}</td>
                     <td><span className={`pill pill--${st.status}`}>{st.status}</span></td>
+                    <td className="actions-cell">
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--secondary"
+                        onClick={() =>
+                          runMutation(
+                            `/students/${st.id}`,
+                            'PATCH',
+                            { status: st.status === 'active' ? 'inactive' : 'active' },
+                            `Updated ${st.name} status.`
+                          )
+                        }
+                      >
+                        {st.status === 'active' ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--danger"
+                        onClick={() =>
+                          runMutation(`/students/${st.id}`, 'DELETE', null, `Removed ${st.name}.`)
+                        }
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -575,7 +796,29 @@ export default function InstitutionAdminDashboard() {
           <div className="panel__header">
             <h2>Faculty Directory ({faculty.length})</h2>
           </div>
-          <form className="inline-form" onSubmit={handleCreateFaculty}>
+          <form
+            className="inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await runMutation(
+                  '/faculty',
+                  'POST',
+                  { ...facultyForm, departmentId: facultyForm.departmentId || null },
+                  'Faculty member added.'
+                )
+              ) {
+                setFacultyForm({
+                  name: '',
+                  email: '',
+                  password: '',
+                  departmentId: '',
+                  employeeCode: '',
+                  designation: 'Assistant Professor',
+                });
+              }
+            }}
+          >
             <input
               placeholder="Faculty Name"
               required
@@ -622,7 +865,8 @@ export default function InstitutionAdminDashboard() {
                   <th>Employee Code</th>
                   <th>Department</th>
                   <th>Designation</th>
-                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -632,7 +876,32 @@ export default function InstitutionAdminDashboard() {
                     <td><code>{f.employee_code}</code></td>
                     <td>{f.department_name || 'General'}</td>
                     <td>{f.designation}</td>
-                    <td>{f.email}</td>
+                    <td><span className={`pill pill--${f.status}`}>{f.status}</span></td>
+                    <td className="actions-cell">
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--secondary"
+                        onClick={() =>
+                          runMutation(
+                            `/faculty/${f.id}`,
+                            'PATCH',
+                            { status: f.status === 'active' ? 'inactive' : 'active' },
+                            `Updated ${f.name} status.`
+                          )
+                        }
+                      >
+                        {f.status === 'active' ? 'Deactivate' : 'Activate'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--danger"
+                        onClick={() =>
+                          runMutation(`/faculty/${f.id}`, 'DELETE', null, `Removed ${f.name}.`)
+                        }
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -648,6 +917,25 @@ export default function InstitutionAdminDashboard() {
               <h2>Institution Attendance Report</h2>
               <p className="panel__sub">Students below 75% AKTU requirement are flagged automatically</p>
             </div>
+            <button
+              type="button"
+              className="btn btn--sm btn--secondary"
+              onClick={() =>
+                downloadCsv(
+                  `${activeSlug}-attendance-report.csv`,
+                  ['Student', 'Enrollment #', 'Attended', 'Total Sessions', 'Percentage'],
+                  attendanceSummary.map((r) => [
+                    r.student_name,
+                    r.enrollment_number,
+                    r.attended_sessions,
+                    r.total_sessions,
+                    `${r.percentage}%`,
+                  ])
+                )
+              }
+            >
+              <Download size={14} /> Export Attendance CSV
+            </button>
           </div>
           <div className="table-wrap">
             <table className="table">
@@ -679,47 +967,126 @@ export default function InstitutionAdminDashboard() {
       )}
 
       {activeTab === 'exams' && (
-        <section className="panel">
-          <div className="panel__header">
-            <h2>Examinations &amp; Result Publishing</h2>
-          </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Exam</th>
-                  <th>Type</th>
-                  <th>Session</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {exams.map((ex) => (
-                  <tr key={ex.id}>
-                    <td><strong>{ex.name}</strong></td>
-                    <td>{ex.exam_type}</td>
-                    <td>{ex.session_name}</td>
-                    <td>
-                      <span className={`pill ${ex.is_published ? 'pill--active' : 'pill--pending'}`}>
-                        {ex.is_published ? 'published' : 'draft'}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn--sm btn--secondary"
-                        onClick={() => handleToggleExamPublish(ex)}
-                      >
-                        {ex.is_published ? 'Unpublish' : 'Publish Results'}
-                      </button>
-                    </td>
-                  </tr>
+        <>
+          <section className="panel">
+            <div className="panel__header">
+              <h2>Examinations &amp; Result Publishing</h2>
+            </div>
+            <form
+              className="inline-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (await runMutation('/exams', 'POST', examForm, 'Examination scheduled.')) {
+                  setExamForm((p) => ({ ...p, name: '' }));
+                }
+              }}
+            >
+              <select
+                required
+                value={examForm.academicSessionId}
+                onChange={(e) => setExamForm((p) => ({ ...p, academicSessionId: e.target.value }))}
+              >
+                {sessions.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </select>
+              <input
+                placeholder="Exam Title (e.g. AKTU End-Sem 2026)"
+                required
+                value={examForm.name}
+                onChange={(e) => setExamForm((p) => ({ ...p, name: e.target.value }))}
+              />
+              <select
+                value={examForm.examType}
+                onChange={(e) => setExamForm((p) => ({ ...p, examType: e.target.value }))}
+              >
+                <option value="internal">Internal / PUT</option>
+                <option value="sessional">Sessional</option>
+                <option value="semester">University Semester</option>
+              </select>
+              <input
+                type="date"
+                value={examForm.startDate}
+                onChange={(e) => setExamForm((p) => ({ ...p, startDate: e.target.value }))}
+              />
+              <button type="submit" className="btn btn--primary">Create Exam</button>
+            </form>
+
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Exam</th>
+                    <th>Type</th>
+                    <th>Session</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {exams.map((ex) => (
+                    <tr key={ex.id}>
+                      <td><strong>{ex.name}</strong></td>
+                      <td>{ex.exam_type}</td>
+                      <td>{ex.session_name}</td>
+                      <td>
+                        <span className={`pill ${ex.is_published ? 'pill--active' : 'pill--pending'}`}>
+                          {ex.is_published ? 'published' : 'draft'}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn--sm btn--secondary"
+                          onClick={() =>
+                            runMutation(
+                              `/exams/${ex.id}/publish`,
+                              'PATCH',
+                              { isPublished: !ex.is_published },
+                              'Exam publish status updated.'
+                            )
+                          }
+                        >
+                          {ex.is_published ? 'Unpublish' : 'Publish Results'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel__header">
+              <h2>Evaluated Results ({examResults.length})</h2>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Exam</th>
+                    <th>Subject</th>
+                    <th>Marks</th>
+                    <th>Grade</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {examResults.map((r) => (
+                    <tr key={r.id}>
+                      <td><strong>{r.student_name}</strong></td>
+                      <td>{r.exam_name}</td>
+                      <td>{r.subject_name}</td>
+                      <td>{r.marks_obtained} / {r.max_marks}</td>
+                      <td><span className="pill pill--active">{r.grade || '-'}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
       )}
 
       {activeTab === 'timetable' && (
@@ -727,6 +1094,68 @@ export default function InstitutionAdminDashboard() {
           <div className="panel__header">
             <h2>Weekly Academic Timetable</h2>
           </div>
+          <form
+            className="inline-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runMutation(
+                '/timetable/entries',
+                'POST',
+                { ...ttForm, dayOfWeek: Number(ttForm.dayOfWeek) },
+                'Timetable entry added.'
+              );
+            }}
+          >
+            <select
+              value={ttForm.sectionId}
+              onChange={(e) => setTtForm((p) => ({ ...p, sectionId: e.target.value }))}
+            >
+              {sections.map((sec) => (
+                <option key={sec.section_id} value={sec.section_id}>{sec.section_name}</option>
+              ))}
+            </select>
+            <select
+              value={ttForm.dayOfWeek}
+              onChange={(e) => setTtForm((p) => ({ ...p, dayOfWeek: e.target.value }))}
+            >
+              {Object.entries(DAY_NAMES).map(([k, v]) => (
+                <option key={k} value={k}>{v}</option>
+              ))}
+            </select>
+            <input
+              type="time"
+              value={ttForm.startTime}
+              onChange={(e) => setTtForm((p) => ({ ...p, startTime: e.target.value }))}
+            />
+            <input
+              type="time"
+              value={ttForm.endTime}
+              onChange={(e) => setTtForm((p) => ({ ...p, endTime: e.target.value }))}
+            />
+            <select
+              value={ttForm.subjectId}
+              onChange={(e) => setTtForm((p) => ({ ...p, subjectId: e.target.value }))}
+            >
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>{s.code} — {s.name}</option>
+              ))}
+            </select>
+            <select
+              value={ttForm.facultyId}
+              onChange={(e) => setTtForm((p) => ({ ...p, facultyId: e.target.value }))}
+            >
+              {faculty.map((f) => (
+                <option key={f.id} value={f.id}>{f.name}</option>
+              ))}
+            </select>
+            <input
+              placeholder="Room"
+              value={ttForm.roomNumber}
+              onChange={(e) => setTtForm((p) => ({ ...p, roomNumber: e.target.value }))}
+            />
+            <button type="submit" className="btn btn--primary">Add Lecture Slot</button>
+          </form>
+
           <div className="timetable-grid">
             {[1, 2, 3, 4, 5, 6].map((day) => {
               const slots = timetable.filter((t) => t.day_of_week === day);
@@ -751,8 +1180,95 @@ export default function InstitutionAdminDashboard() {
       {activeTab === 'fees' && (
         <section className="panel">
           <div className="panel__header">
-            <h2>Student Fee Ledger</h2>
+            <h2>Fee Structures &amp; Student Ledger</h2>
+            <button
+              type="button"
+              className="btn btn--sm btn--secondary"
+              onClick={() =>
+                downloadCsv(
+                  `${activeSlug}-fee-ledger.csv`,
+                  ['Student', 'Enrollment #', 'Fee Title', 'Amount Due', 'Amount Paid', 'Status'],
+                  fees.map((f) => [
+                    f.student_name,
+                    f.enrollment_number,
+                    f.fee_title,
+                    f.amount_due,
+                    f.amount_paid,
+                    f.status,
+                  ])
+                )
+              }
+            >
+              <Download size={14} /> Export Fee CSV
+            </button>
           </div>
+
+          <form
+            className="inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await runMutation(
+                  '/fees/structures',
+                  'POST',
+                  { ...feeStructForm, amount: Number(feeStructForm.amount) },
+                  'Fee structure created.'
+                )
+              ) {
+                setFeeStructForm((p) => ({ ...p, title: '' }));
+              }
+            }}
+          >
+            <select
+              value={feeStructForm.courseId}
+              onChange={(e) => setFeeStructForm((p) => ({ ...p, courseId: e.target.value }))}
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>{c.code}</option>
+              ))}
+            </select>
+            <input
+              placeholder="Fee Title (e.g. Exam Fee 2026)"
+              required
+              value={feeStructForm.title}
+              onChange={(e) => setFeeStructForm((p) => ({ ...p, title: e.target.value }))}
+            />
+            <input
+              type="number"
+              min={100}
+              required
+              value={feeStructForm.amount}
+              onChange={(e) => setFeeStructForm((p) => ({ ...p, amount: e.target.value }))}
+            />
+            <button type="submit" className="btn btn--secondary">Create Fee Plan</button>
+          </form>
+
+          <form
+            className="inline-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              runMutation('/fees/assign', 'POST', assignFeeForm, 'Fee invoice assigned to student.');
+            }}
+          >
+            <select
+              value={assignFeeForm.studentId}
+              onChange={(e) => setAssignFeeForm((p) => ({ ...p, studentId: e.target.value }))}
+            >
+              {students.map((st) => (
+                <option key={st.id} value={st.id}>{st.name} ({st.enrollment_number})</option>
+              ))}
+            </select>
+            <select
+              value={assignFeeForm.feeStructureId}
+              onChange={(e) => setAssignFeeForm((p) => ({ ...p, feeStructureId: e.target.value }))}
+            >
+              {feeStructures.map((fs) => (
+                <option key={fs.id} value={fs.id}>{fs.title} (₹{fs.amount})</option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn--primary">Assign Fee Invoice</button>
+          </form>
+
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -782,7 +1298,20 @@ export default function InstitutionAdminDashboard() {
                         <button
                           type="button"
                           className="btn btn--sm btn--primary"
-                          onClick={() => handleRecordPayment(f)}
+                          onClick={() => {
+                            const remaining = Number(f.amount_due) - Number(f.amount_paid);
+                            runMutation(
+                              '/fees/payments',
+                              'POST',
+                              {
+                                studentFeeId: f.id,
+                                amount: remaining,
+                                paymentMethod: 'UPI / Portal',
+                                transactionRef: `TXN-${Date.now()}`,
+                              },
+                              `Recorded ₹${remaining} payment for ${f.student_name}.`
+                            );
+                          }}
                         >
                           Mark Paid
                         </button>
@@ -803,7 +1332,15 @@ export default function InstitutionAdminDashboard() {
           <div className="panel__header">
             <h2>Institution Announcements</h2>
           </div>
-          <form className="inline-form" onSubmit={handleSendNotice}>
+          <form
+            className="inline-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await runMutation('/notifications', 'POST', noticeForm, 'Announcement broadcasted.')) {
+                setNoticeForm({ title: '', message: '' });
+              }
+            }}
+          >
             <input
               placeholder="Announcement Title"
               required
@@ -825,6 +1362,36 @@ export default function InstitutionAdminDashboard() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {activeTab === 'audit' && (
+        <section className="panel">
+          <div className="panel__header">
+            <h2>Institution Audit Trail</h2>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                  <th>Resource</th>
+                  <th>Actor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((log) => (
+                  <tr key={log.id}>
+                    <td>{new Date(log.created_at).toLocaleString()}</td>
+                    <td><code>{log.action}</code></td>
+                    <td>{log.resource_type}</td>
+                    <td>{log.actor_email || 'System'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
     </DashboardLayout>

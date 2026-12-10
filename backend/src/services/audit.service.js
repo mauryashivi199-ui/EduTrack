@@ -18,3 +18,20 @@ export async function recordAuditLog({
     );
   });
 }
+
+export async function listAuditLogs({ tenantId, role, limit = 50 }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `SELECT al.id, al.institution_id, i.name AS institution_name,
+              al.actor_user_id, u.email AS actor_email,
+              al.action, al.resource_type, al.resource_id, al.metadata, al.created_at
+       FROM audit_logs al
+       LEFT JOIN institutions i ON i.id = al.institution_id
+       LEFT JOIN users u ON u.id = al.actor_user_id
+       ORDER BY al.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return res.rows;
+  });
+}

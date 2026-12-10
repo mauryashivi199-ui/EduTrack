@@ -62,6 +62,27 @@ export async function listStudents({ tenantId, role }) {
   });
 }
 
+export async function getMyStudentProfile({ tenantId, role, userId }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date,
+              u.id AS user_id, u.name, u.email, u.status,
+              d.code AS department_code, d.name AS department_name,
+              i.name AS institution_name, i.slug AS institution_slug
+       FROM students st
+       JOIN users u ON u.id = st.user_id
+       JOIN institutions i ON i.id = st.institution_id
+       LEFT JOIN departments d ON d.id = st.department_id
+       WHERE st.user_id = $1`,
+      [userId]
+    );
+    if (res.rowCount === 0) {
+      throw new AppError(404, 'Student profile not found');
+    }
+    return res.rows[0];
+  });
+}
+
 export async function createStudent({
   tenantId,
   actorRole,
@@ -94,6 +115,72 @@ export async function createStudent({
   });
 }
 
+export async function updateStudent({
+  tenantId,
+  actorRole,
+  actorUserId,
+  studentId,
+  name,
+  departmentId,
+  enrollmentNumber,
+  status,
+  ipAddress = null,
+}) {
+  return withTenantTransaction({ institutionId: tenantId, role: actorRole }, async (client) => {
+    const existing = await client.query(
+      'SELECT id, user_id FROM students WHERE id = $1',
+      [studentId]
+    );
+    if (existing.rowCount === 0) {
+      throw new AppError(404, 'Student not found');
+    }
+    const userId = existing.rows[0].user_id;
+
+    if (name !== undefined || status !== undefined) {
+      await client.query(
+        `UPDATE users
+         SET name = COALESCE($1, name),
+             status = COALESCE($2, status),
+             updated_at = NOW()
+         WHERE id = $3`,
+        [name ?? null, status ?? null, userId]
+      );
+    }
+
+    await client.query(
+      `UPDATE students
+       SET department_id = COALESCE($1, department_id),
+           enrollment_number = COALESCE($2, enrollment_number)
+       WHERE id = $3`,
+      [departmentId ?? null, enrollmentNumber ?? null, studentId]
+    );
+
+    await client.query(
+      `INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, resource_id, metadata, ip_address)
+       VALUES ($1, $2, 'student.updated', 'student', $3, $4, $5)`,
+      [tenantId, actorUserId, studentId, { name, status, enrollmentNumber }, ipAddress]
+    );
+
+    return { id: studentId, updated: true };
+  });
+}
+
+export async function deleteStudent({ tenantId, actorRole, actorUserId, studentId, ipAddress = null }) {
+  return withTenantTransaction({ institutionId: tenantId, role: actorRole }, async (client) => {
+    const existing = await client.query('SELECT id, user_id FROM students WHERE id = $1', [studentId]);
+    if (existing.rowCount === 0) {
+      throw new AppError(404, 'Student not found');
+    }
+    await client.query('DELETE FROM users WHERE id = $1', [existing.rows[0].user_id]);
+    await client.query(
+      `INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, resource_id, ip_address)
+       VALUES ($1, $2, 'student.deleted', 'student', $3, $4)`,
+      [tenantId, actorUserId, studentId, ipAddress]
+    );
+    return { id: studentId, deleted: true };
+  });
+}
+
 export async function listFaculty({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
@@ -106,6 +193,40 @@ export async function listFaculty({ tenantId, role }) {
        ORDER BY f.created_at DESC`
     );
     return res.rows;
+  });
+}
+
+export async function getMyFacultyProfile({ tenantId, role, userId }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const profRes = await client.query(
+      `SELECT f.id, f.institution_id, f.employee_code, f.designation,
+              u.id AS user_id, u.name, u.email, u.status,
+              d.code AS department_code, d.name AS department_name
+       FROM faculty f
+       JOIN users u ON u.id = f.user_id
+       LEFT JOIN departments d ON d.id = f.department_id
+       WHERE f.user_id = $1`,
+      [userId]
+    );
+    if (profRes.rowCount === 0) {
+      throw new AppError(404, 'Faculty profile not found');
+    }
+    const faculty = profRes.rows[0];
+
+    const allocRes = await client.query(
+      `SELECT fs.id, sub.code AS subject_code, sub.name AS subject_name,
+              sec.name AS section_name, cls.name AS class_name, sess.name AS session_name
+       FROM faculty_subjects fs
+       JOIN subjects sub ON sub.id = fs.subject_id
+       JOIN sections sec ON sec.id = fs.section_id
+       JOIN classes cls ON cls.id = sec.class_id
+       JOIN academic_sessions sess ON sess.id = fs.academic_session_id
+       WHERE fs.faculty_id = $1
+       ORDER BY sub.code ASC`,
+      [faculty.id]
+    );
+
+    return { faculty, allocations: allocRes.rows };
   });
 }
 
@@ -139,5 +260,105 @@ export async function createFaculty({
       );
       return res.rows[0];
     },
+  });
+}
+
+export async function updateFaculty({
+  tenantId,
+  actorRole,
+  actorUserId,
+  facultyId,
+  name,
+  departmentId,
+  designation,
+  status,
+  ipAddress = null,
+}) {
+  return withTenantTransaction({ institutionId: tenantId, role: actorRole }, async (client) => {
+    const existing = await client.query('SELECT id, user_id FROM faculty WHERE id = $1', [facultyId]);
+    if (existing.rowCount === 0) {
+      throw new AppError(404, 'Faculty member not found');
+    }
+    const userId = existing.rows[0].user_id;
+
+    if (name !== undefined || status !== undefined) {
+      await client.query(
+        `UPDATE users
+         SET name = COALESCE($1, name),
+             status = COALESCE($2, status),
+             updated_at = NOW()
+         WHERE id = $3`,
+        [name ?? null, status ?? null, userId]
+      );
+    }
+
+    await client.query(
+      `UPDATE faculty
+       SET department_id = COALESCE($1, department_id),
+           designation = COALESCE($2, designation)
+       WHERE id = $3`,
+      [departmentId ?? null, designation ?? null, facultyId]
+    );
+
+    await client.query(
+      `INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, resource_id, metadata, ip_address)
+       VALUES ($1, $2, 'faculty.updated', 'faculty', $3, $4, $5)`,
+      [tenantId, actorUserId, facultyId, { name, designation, status }, ipAddress]
+    );
+
+    return { id: facultyId, updated: true };
+  });
+}
+
+export async function deleteFaculty({ tenantId, actorRole, actorUserId, facultyId, ipAddress = null }) {
+  return withTenantTransaction({ institutionId: tenantId, role: actorRole }, async (client) => {
+    const existing = await client.query('SELECT id, user_id FROM faculty WHERE id = $1', [facultyId]);
+    if (existing.rowCount === 0) {
+      throw new AppError(404, 'Faculty member not found');
+    }
+    await client.query('DELETE FROM users WHERE id = $1', [existing.rows[0].user_id]);
+    await client.query(
+      `INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, resource_id, ip_address)
+       VALUES ($1, $2, 'faculty.deleted', 'faculty', $3, $4)`,
+      [tenantId, actorUserId, facultyId, ipAddress]
+    );
+    return { id: facultyId, deleted: true };
+  });
+}
+
+export async function listSubjectAllocations({ tenantId, role }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `SELECT fs.id, fs.faculty_id, u.name AS faculty_name, f.employee_code,
+              fs.subject_id, sub.code AS subject_code, sub.name AS subject_name,
+              fs.section_id, sec.name AS section_name, sess.name AS session_name
+       FROM faculty_subjects fs
+       JOIN faculty f ON f.id = fs.faculty_id
+       JOIN users u ON u.id = f.user_id
+       JOIN subjects sub ON sub.id = fs.subject_id
+       JOIN sections sec ON sec.id = fs.section_id
+       JOIN academic_sessions sess ON sess.id = fs.academic_session_id
+       ORDER BY u.name ASC, sub.code ASC`
+    );
+    return res.rows;
+  });
+}
+
+export async function createSubjectAllocation({
+  tenantId,
+  role,
+  facultyId,
+  subjectId,
+  sectionId,
+  academicSessionId,
+}) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const res = await client.query(
+      `INSERT INTO faculty_subjects (institution_id, faculty_id, subject_id, section_id, academic_session_id)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, faculty_id, subject_id, section_id, academic_session_id`,
+      [tenantId, facultyId, subjectId, sectionId, academicSessionId]
+    );
+    return res.rows[0];
   });
 }

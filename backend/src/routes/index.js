@@ -12,6 +12,7 @@ import timetableRoutes from './timetable.routes.js';
 import feesRoutes from './fees.routes.js';
 import notificationsRoutes from './notifications.routes.js';
 import aiRoutes from './ai.routes.js';
+import governanceRoutes from './governance.routes.js';
 
 const router = Router();
 
@@ -26,6 +27,7 @@ router.use('/timetable', timetableRoutes);
 router.use('/fees', feesRoutes);
 router.use('/notifications', notificationsRoutes);
 router.use('/ai', aiRoutes);
+router.use('/', governanceRoutes);
 router.use('/', directoryRoutes);
 router.use('/', attendanceRoutes);
 

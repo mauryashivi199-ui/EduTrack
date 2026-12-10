@@ -1475,6 +1475,46 @@ code {
   justify-content: center;
 }
 
+.mini-select {
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 12px;
+  font-family: inherit;
+  background: #ffffff;
+}
+
+.plan-price {
+  margin: 8px 0 12px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #4f46e5;
+}
+
+.profile-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.profile-banner strong {
+  display: block;
+  font-size: 1.1rem;
+}
+
+.profile-banner p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #475569;
+}
+
 @media (max-width: 900px) {
   .hero-split {
     grid-template-columns: 1fr;

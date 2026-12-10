@@ -95,3 +95,22 @@ export async function recordFeePayment({
     return { payment: paymentRes.rows[0], status: nextStatus, amountPaid: nextPaid };
   });
 }
+
+export async function assignFeeToStudent({ tenantId, role, studentId, feeStructureId }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const fsRes = await client.query('SELECT id, amount FROM fee_structures WHERE id = $1', [
+      feeStructureId,
+    ]);
+    if (fsRes.rowCount === 0) {
+      throw new AppError(404, 'Fee structure not found');
+    }
+
+    const ins = await client.query(
+      `INSERT INTO student_fees (institution_id, student_id, fee_structure_id, amount_due, amount_paid, status)
+       VALUES ($1, $2, $3, $4, 0, 'pending')
+       RETURNING id, student_id, fee_structure_id, amount_due, amount_paid, status`,
+      [tenantId, studentId, feeStructureId, fsRes.rows[0].amount]
+    );
+    return ins.rows[0];
+  });
+}
