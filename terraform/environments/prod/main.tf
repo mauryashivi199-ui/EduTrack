@@ -48,18 +48,19 @@ module "security" {
   vpc_id      = module.vpc.vpc_id
 }
 
-module "iam" {
-  source      = "../../modules/iam"
+module "s3" {
+  source      = "../../modules/s3"
   environment = "prod"
+}
+
+module "iam" {
+  source               = "../../modules/iam"
+  environment          = "prod"
+  documents_bucket_arn = module.s3.documents_bucket_arn
 }
 
 module "ecr" {
   source      = "../../modules/ecr"
-  environment = "prod"
-}
-
-module "s3" {
-  source      = "../../modules/s3"
   environment = "prod"
 }
 
@@ -96,10 +97,10 @@ module "ec2" {
 }
 
 module "cloudfront" {
-  source                              = "../../modules/cloudfront"
-  environment                         = "prod"
-  frontend_bucket_id                  = module.s3.frontend_bucket_id
-  frontend_bucket_arn                 = module.s3.frontend_bucket_arn
+  source                               = "../../modules/cloudfront"
+  environment                          = "prod"
+  frontend_bucket_id                   = module.s3.frontend_bucket_id
+  frontend_bucket_arn                  = module.s3.frontend_bucket_arn
   frontend_bucket_regional_domain_name = module.s3.frontend_bucket_regional_domain_name
 }
 
@@ -107,6 +108,8 @@ module "monitoring" {
   source             = "../../modules/monitoring"
   environment        = "prod"
   log_retention_days = 30
+  enable_alb_alarm   = true
+  enable_rds_alarm   = true
   alb_arn_suffix     = module.alb.alb_arn_suffix
   rds_identifier     = module.rds.rds_identifier
 }

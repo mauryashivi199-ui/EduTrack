@@ -3,7 +3,7 @@ variable "environment" {
 }
 
 resource "aws_s3_bucket" "documents" {
-  bucket = "edutrack-${var.environment}-documents-storage"
+  bucket_prefix = "edutrack-${var.environment}-docs-"
 }
 
 resource "aws_s3_bucket_public_access_block" "documents" {
@@ -25,7 +25,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "documents" {
 }
 
 resource "aws_s3_bucket" "frontend" {
-  bucket = "edutrack-${var.environment}-frontend-assets"
+  bucket_prefix = "edutrack-${var.environment}-web-"
 }
 
 resource "aws_s3_bucket_public_access_block" "frontend" {
@@ -38,6 +38,10 @@ resource "aws_s3_bucket_public_access_block" "frontend" {
 
 output "documents_bucket_name" {
   value = aws_s3_bucket.documents.bucket
+}
+
+output "documents_bucket_arn" {
+  value = aws_s3_bucket.documents.arn
 }
 
 output "frontend_bucket_id" {

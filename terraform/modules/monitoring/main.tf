@@ -7,6 +7,16 @@ variable "log_retention_days" {
   default = 14
 }
 
+variable "enable_alb_alarm" {
+  type    = bool
+  default = true
+}
+
+variable "enable_rds_alarm" {
+  type    = bool
+  default = true
+}
+
 variable "alb_arn_suffix" {
   type    = string
   default = ""
@@ -27,7 +37,7 @@ resource "aws_sns_topic" "alerts" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
-  count               = var.alb_arn_suffix != "" ? 1 : 0
+  count               = var.enable_alb_alarm ? 1 : 0
   alarm_name          = "edutrack-${var.environment}-alb-5xx"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
@@ -45,7 +55,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
-  count               = var.rds_identifier != "" ? 1 : 0
+  count               = var.enable_rds_alarm ? 1 : 0
   alarm_name          = "edutrack-${var.environment}-rds-high-cpu"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 2

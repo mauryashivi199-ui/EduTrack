@@ -34,19 +34,20 @@ module "security" {
   vpc_id      = module.vpc.vpc_id
 }
 
+module "s3" {
+  source      = "../../modules/s3"
+  environment = "dev"
+}
+
 module "iam" {
   source               = "../../modules/iam"
   environment          = "dev"
   create_oidc_provider = true
+  documents_bucket_arn = module.s3.documents_bucket_arn
 }
 
 module "ecr" {
   source      = "../../modules/ecr"
-  environment = "dev"
-}
-
-module "s3" {
-  source      = "../../modules/s3"
   environment = "dev"
 }
 
@@ -72,7 +73,7 @@ module "ec2" {
   source                = "../../modules/ec2"
   environment           = "dev"
   instance_type         = "t3.micro"
-  subnet_ids            = module.vpc.private_app_subnet_ids
+  subnet_ids            = module.vpc.public_subnet_ids
   security_group_id     = module.security.app_sg_id
   instance_profile_name = module.iam.ec2_instance_profile_name
   target_group_arns     = [module.alb.target_group_arn]
@@ -82,18 +83,20 @@ module "ec2" {
 }
 
 module "cloudfront" {
-  source                              = "../../modules/cloudfront"
-  environment                         = "dev"
-  frontend_bucket_id                  = module.s3.frontend_bucket_id
-  frontend_bucket_arn                 = module.s3.frontend_bucket_arn
+  source                               = "../../modules/cloudfront"
+  environment                          = "dev"
+  frontend_bucket_id                   = module.s3.frontend_bucket_id
+  frontend_bucket_arn                  = module.s3.frontend_bucket_arn
   frontend_bucket_regional_domain_name = module.s3.frontend_bucket_regional_domain_name
 }
 
 module "monitoring" {
-  source         = "../../modules/monitoring"
-  environment    = "dev"
-  alb_arn_suffix = module.alb.alb_arn_suffix
-  rds_identifier = module.rds.rds_identifier
+  source           = "../../modules/monitoring"
+  environment      = "dev"
+  enable_alb_alarm = true
+  enable_rds_alarm = true
+  alb_arn_suffix   = module.alb.alb_arn_suffix
+  rds_identifier   = module.rds.rds_identifier
 }
 
 output "alb_dns_name" {

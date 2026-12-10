@@ -12,6 +12,11 @@ variable "create_oidc_provider" {
   default = false
 }
 
+variable "documents_bucket_arn" {
+  type    = string
+  default = "*"
+}
+
 resource "aws_iam_role" "ec2_app_role" {
   name = "edutrack-${var.environment}-ec2-role"
 
@@ -54,7 +59,7 @@ resource "aws_iam_role_policy" "app_secrets_s3" {
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = "arn:aws:s3:::edutrack-${var.environment}-documents-storage/*"
+        Resource = var.documents_bucket_arn == "*" ? "*" : "${var.documents_bucket_arn}/*"
       }
     ]
   })
