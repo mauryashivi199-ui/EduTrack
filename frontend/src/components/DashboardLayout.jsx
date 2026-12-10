@@ -3,6 +3,7 @@ import { GraduationCap, LogOut, ShieldCheck, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_PERSONAS, getInstitutionMeta } from '../data/aktuInstitutions.js';
+import { getAvatarDataUrl } from '../utils/avatar.js';
 import InstitutionCrest from './InstitutionCrest.jsx';
 
 export default function DashboardLayout({
@@ -20,6 +21,7 @@ export default function DashboardLayout({
   const [switchingId, setSwitchingId] = useState('');
 
   const meta = institutionSlug ? getInstitutionMeta(institutionSlug, institutionName) : null;
+  const userAvatar = getAvatarDataUrl(user?.name || user?.email || 'User');
 
   const handleLogout = async () => {
     await logout();
@@ -45,17 +47,20 @@ export default function DashboardLayout({
           </div>
           <div>
             <strong>EduTrack</strong>
-            <span>AKTU SaaS Cloud</span>
+            <span>Multi-Tenant ERP</span>
           </div>
         </div>
 
-        <div className="sidebar__user">
-          <div className="sidebar__role">
-            <ShieldCheck size={14} />
-            <span>{user?.role?.replace('_', ' ')}</span>
+        <div className="sidebar__user sidebar__user--row">
+          <img src={userAvatar} alt={user?.name || 'User'} className="avatar-thumb avatar-thumb--lg" />
+          <div style={{ minWidth: 0 }}>
+            <div className="sidebar__role">
+              <ShieldCheck size={13} />
+              <span>{user?.role?.replace('_', ' ')}</span>
+            </div>
+            <p className="sidebar__name">{user?.name || 'Authenticated User'}</p>
+            <p className="sidebar__email">{user?.email}</p>
           </div>
-          <p className="sidebar__name">{user?.name || 'Authenticated User'}</p>
-          <p className="sidebar__email">{user?.email}</p>
         </div>
 
         <nav className="sidebar__nav">
@@ -72,24 +77,26 @@ export default function DashboardLayout({
           ))}
         </nav>
 
-        <div className="portal-switcher">
-          <p className="portal-switcher__title">
-            <Sparkles size={13} /> View All Dashboards
-          </p>
-          <div className="portal-switcher__grid">
-            {DEMO_PERSONAS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                disabled={switchingId === p.id}
-                className={`portal-chip ${user?.role === p.id ? 'portal-chip--active' : ''}`}
-                onClick={() => handlePersonaSwitch(p.id)}
-              >
-                {switchingId === p.id ? '...' : p.label}
-              </button>
-            ))}
+        {user?.role === 'super_admin' && (
+          <div className="portal-switcher">
+            <p className="portal-switcher__title">
+              <Sparkles size={13} /> Switch Demo Portal
+            </p>
+            <div className="portal-switcher__grid">
+              {DEMO_PERSONAS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  disabled={switchingId === p.id}
+                  className={`portal-chip ${user?.role === p.id ? 'portal-chip--active' : ''}`}
+                  onClick={() => handlePersonaSwitch(p.id)}
+                >
+                  {switchingId === p.id ? '...' : p.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <button type="button" className="btn-logout" onClick={handleLogout}>
           <LogOut size={16} />
@@ -100,7 +107,7 @@ export default function DashboardLayout({
       <main className="main-content">
         <header className="topbar">
           <div className="topbar__left">
-            {meta && <InstitutionCrest slug={institutionSlug} name={institutionName} size={52} />}
+            {meta && <InstitutionCrest slug={institutionSlug} name={institutionName} size={54} />}
             <div>
               <div className="topbar__title-row">
                 <h1>{title}</h1>

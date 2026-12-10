@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 CREATE TABLE IF NOT EXISTS departments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     institution_id UUID NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+    program_name VARCHAR(100) NOT NULL DEFAULT 'B.Tech',
     name VARCHAR(150) NOT NULL,
     code VARCHAR(30) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -163,6 +164,7 @@ CREATE TABLE IF NOT EXISTS students (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     department_id UUID REFERENCES departments(id),
     enrollment_number VARCHAR(100) NOT NULL,
+    photo_url TEXT,
     admission_date DATE NOT NULL DEFAULT CURRENT_DATE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (institution_id, enrollment_number),
@@ -187,6 +189,7 @@ CREATE TABLE IF NOT EXISTS faculty (
     department_id UUID REFERENCES departments(id),
     employee_code VARCHAR(100) NOT NULL,
     designation VARCHAR(100),
+    photo_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (institution_id, employee_code),
     UNIQUE (institution_id, user_id)

@@ -3,21 +3,21 @@ import { withTenantTransaction } from '../config/db.js';
 export async function listDepartments({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
-      `SELECT id, institution_id, name, code, created_at
+      `SELECT id, institution_id, program_name, name, code, created_at
        FROM departments
-       ORDER BY name ASC`
+       ORDER BY program_name ASC, name ASC`
     );
     return res.rows;
   });
 }
 
-export async function createDepartment({ tenantId, role, name, code }) {
+export async function createDepartment({ tenantId, role, programName = 'B.Tech', name, code }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
-      `INSERT INTO departments (institution_id, name, code)
-       VALUES ($1, $2, $3)
-       RETURNING id, institution_id, name, code, created_at`,
-      [tenantId, name, code.toUpperCase()]
+      `INSERT INTO departments (institution_id, program_name, name, code)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, institution_id, program_name, name, code, created_at`,
+      [tenantId, programName, name, code.toUpperCase()]
     );
     return res.rows[0];
   });
@@ -27,10 +27,10 @@ export async function listCourses({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
       `SELECT c.id, c.institution_id, c.department_id, c.name, c.code, c.duration_years,
-              d.name AS department_name
+              d.name AS department_name, d.code AS department_code, d.program_name
        FROM courses c
        JOIN departments d ON d.id = c.department_id
-       ORDER BY c.name ASC`
+       ORDER BY d.program_name ASC, c.name ASC`
     );
     return res.rows;
   });
@@ -108,12 +108,12 @@ export async function listClassesAndSections({ tenantId, role }) {
       `SELECT sec.id AS section_id, sec.name AS section_name,
               cls.id AS class_id, cls.name AS class_name, cls.semester_or_year,
               c.id AS course_id, c.name AS course_name, c.code AS course_code,
-              d.code AS department_code, d.name AS department_name
+              d.program_name, d.code AS department_code, d.name AS department_name
        FROM sections sec
        JOIN classes cls ON cls.id = sec.class_id
        JOIN courses c ON c.id = cls.course_id
        JOIN departments d ON d.id = c.department_id
-       ORDER BY d.code ASC, cls.semester_or_year ASC, sec.name ASC`
+       ORDER BY d.program_name ASC, d.code ASC, cls.semester_or_year ASC, sec.name ASC`
     );
     return res.rows;
   });

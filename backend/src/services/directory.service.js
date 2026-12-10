@@ -50,9 +50,9 @@ async function createAccountWithProfile({
 export async function listStudents({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
-      `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date,
+      `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date, st.photo_url,
               u.id AS user_id, u.name, u.email, u.status,
-              d.id AS department_id, d.name AS department_name
+              d.id AS department_id, d.code AS department_code, d.name AS department_name, d.program_name
        FROM students st
        JOIN users u ON u.id = st.user_id
        LEFT JOIN departments d ON d.id = st.department_id
@@ -65,9 +65,9 @@ export async function listStudents({ tenantId, role }) {
 export async function getMyStudentProfile({ tenantId, role, userId }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
-      `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date,
+      `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date, st.photo_url,
               u.id AS user_id, u.name, u.email, u.status,
-              d.code AS department_code, d.name AS department_name,
+              d.code AS department_code, d.name AS department_name, d.program_name,
               i.name AS institution_name, i.slug AS institution_slug
        FROM students st
        JOIN users u ON u.id = st.user_id
@@ -184,9 +184,9 @@ export async function deleteStudent({ tenantId, actorRole, actorUserId, studentI
 export async function listFaculty({ tenantId, role }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const res = await client.query(
-      `SELECT f.id, f.institution_id, f.employee_code, f.designation,
+      `SELECT f.id, f.institution_id, f.employee_code, f.designation, f.photo_url,
               u.id AS user_id, u.name, u.email, u.status,
-              d.id AS department_id, d.name AS department_name
+              d.id AS department_id, d.code AS department_code, d.name AS department_name, d.program_name
        FROM faculty f
        JOIN users u ON u.id = f.user_id
        LEFT JOIN departments d ON d.id = f.department_id
@@ -199,9 +199,9 @@ export async function listFaculty({ tenantId, role }) {
 export async function getMyFacultyProfile({ tenantId, role, userId }) {
   return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
     const profRes = await client.query(
-      `SELECT f.id, f.institution_id, f.employee_code, f.designation,
+      `SELECT f.id, f.institution_id, f.employee_code, f.designation, f.photo_url,
               u.id AS user_id, u.name, u.email, u.status,
-              d.code AS department_code, d.name AS department_name
+              d.code AS department_code, d.name AS department_name, d.program_name
        FROM faculty f
        JOIN users u ON u.id = f.user_id
        LEFT JOIN departments d ON d.id = f.department_id

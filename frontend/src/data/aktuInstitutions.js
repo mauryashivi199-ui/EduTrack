@@ -117,7 +117,7 @@ export const DEMO_PERSONAS = [
   {
     id: 'student',
     label: 'MGIMT Student',
-    roleTitle: 'Aarav Mishra (CSE)',
+    roleTitle: 'Shivangi Maurya (AI&ML)',
     institutionSlug: 'mgimt',
     email: 'student@mgimt.edu.in',
     password: 'Admin@12345',

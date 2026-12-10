@@ -3,24 +3,33 @@ import {
   Award,
   Bell,
   BookOpenCheck,
+  Calendar,
   CheckSquare,
   ClipboardCheck,
   GraduationCap,
+  IdCard,
   UserCheck,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout.jsx';
+import ClassTimetableMatrix from '../components/ClassTimetableMatrix.jsx';
+import PersonIdCardModal from '../components/PersonIdCardModal.jsx';
 import { HorizontalBarChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { getAvatarDataUrl } from '../utils/avatar.js';
 
 export default function FacultyDashboard() {
   const { accessToken, institutionSlug } = useAuth();
   const [activeTab, setActiveTab] = useState('attendance');
+  const [selectedPerson, setSelectedPerson] = useState(null);
+  const [selectedPersonRole, setSelectedPersonRole] = useState('STUDENT');
   const [profile, setProfile] = useState(null);
   const [allocations, setAllocations] = useState([]);
+  const [students, setStudents] = useState([]);
   const [summary, setSummary] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [sections, setSections] = useState([]);
+  const [timetable, setTimetable] = useState([]);
   const [exams, setExams] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [submissions, setSubmissions] = useState([]);
@@ -55,12 +64,14 @@ export default function FacultyDashboard() {
 
   const loadData = async () => {
     try {
-      const [meRes, attRes, subRes, secRes, exRes, assignRes, submissRes, notifRes] =
+      const [meRes, stuRes, attRes, subRes, secRes, ttRes, exRes, assignRes, submissRes, notifRes] =
         await Promise.all([
           apiRequest('/faculty/me', { token: accessToken }),
+          apiRequest('/students', { token: accessToken }),
           apiRequest('/attendance/summary', { token: accessToken }),
           apiRequest('/academic/subjects', { token: accessToken }),
           apiRequest('/academic/sections', { token: accessToken }),
+          apiRequest('/timetable', { token: accessToken }),
           apiRequest('/exams', { token: accessToken }),
           apiRequest('/assignments', { token: accessToken }),
           apiRequest('/assignments/submissions', { token: accessToken }),
@@ -69,11 +80,13 @@ export default function FacultyDashboard() {
 
       setProfile(meRes.faculty || null);
       setAllocations(meRes.allocations || []);
+      setStudents(stuRes.students || []);
 
       const rows = Array.isArray(attRes.summary) ? attRes.summary : [];
       setSummary(rows);
       setSubjects(subRes.subjects || []);
       setSections(secRes.sections || []);
+      setTimetable(ttRes.entries || []);
       setExams(exRes.exams || []);
       setAssignments(assignRes.assignments || []);
       setSubmissions(submissRes.submissions || []);
@@ -219,6 +232,7 @@ export default function FacultyDashboard() {
     }
   };
 
+  const studentById = new Map(students.map((s) => [s.id, s]));
   const avgPct = summary.length
     ? Number((summary.reduce((acc, s) => acc + s.percentage, 0) / summary.length).toFixed(1))
     : 0;
@@ -232,17 +246,18 @@ export default function FacultyDashboard() {
   return (
     <DashboardLayout
       title="Faculty Teaching Portal"
-      subtitle="Profile, assigned subjects, daily attendance, marks entry, and assignment grading"
+      subtitle="My classes, timetable, daily attendance, marks entry, and assignment grading"
       institutionSlug={institutionSlug || 'mgimt'}
-      institutionName="M.G. Institute of Management & Technology (MGIMT)"
+      institutionName="M.G. Institute of Management & Technology, Banthara - Lucknow"
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
-        { id: 'attendance', label: 'Attendance Standing', icon: <ClipboardCheck size={16} /> },
+        { id: 'attendance', label: 'Student Roster & Attendance', icon: <ClipboardCheck size={16} /> },
         { id: 'mark', label: 'Mark Daily Attendance', icon: <CheckSquare size={16} /> },
+        { id: 'timetable', label: 'Class Time Table', icon: <Calendar size={16} /> },
         { id: 'marks', label: 'Marks Entry', icon: <Award size={16} /> },
         { id: 'assignments', label: 'Assignments & Grading', icon: <BookOpenCheck size={16} /> },
-        { id: 'profile', label: 'My Profile & Classes', icon: <UserCheck size={16} /> },
+        { id: 'profile', label: 'My Profile & ID Card', icon: <UserCheck size={16} /> },
         { id: 'notifications', label: 'Announcements', icon: <Bell size={16} /> },
       ]}
     >
@@ -252,11 +267,11 @@ export default function FacultyDashboard() {
       <div className="stats-grid">
         <div className="stat-card stat-card--accent">
           <div className="stat-card__top">
-            <span>MGIMT Students</span>
+            <span>Class Students</span>
             <span className="stat-icon stat-icon--indigo"><GraduationCap size={18} /></span>
           </div>
           <strong>{summary.length}</strong>
-          <small>Tenant-isolated roster</small>
+          <small>Click any student for Photo ID</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__top">
@@ -287,39 +302,60 @@ export default function FacultyDashboard() {
       {activeTab === 'attendance' && (
         <>
           <HorizontalBarChart
-            title="MGIMT Student Attendance Standing"
-            subtitle="Strictly scoped to MGIMT via PostgreSQL RLS · Red indicates below 75%"
+            title="Student Attendance Standing"
+            subtitle="Strictly scoped to your institution · Red indicates below 75% AKTU rule"
             items={chartItems}
             valueSuffix="%"
           />
 
           <section className="panel">
             <div className="panel__header">
-              <h2>Student Attendance Roster</h2>
+              <h2>Student Attendance Roster (Click Student for Photo ID)</h2>
             </div>
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
                     <th>Student</th>
-                    <th>AKTU Enrollment #</th>
+                    <th>Enrollment #</th>
                     <th>Attended / Total</th>
                     <th>Percentage</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {summary.map((row) => (
-                    <tr key={row.student_id}>
-                      <td><strong>{row.student_name}</strong></td>
-                      <td><code>{row.enrollment_number}</code></td>
-                      <td>{row.attended_sessions} / {row.total_sessions}</td>
-                      <td>
-                        <span className={`pill ${row.percentage >= 75 ? 'pill--active' : 'pill--suspended'}`}>
-                          {row.percentage}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {summary.map((row) => {
+                    const fullStudent = studentById.get(row.student_id);
+                    return (
+                      <tr
+                        key={row.student_id}
+                        className="clickable-row"
+                        onClick={() => {
+                          if (fullStudent) {
+                            setSelectedPerson(fullStudent);
+                            setSelectedPersonRole('STUDENT');
+                          }
+                        }}
+                      >
+                        <td>
+                          <div className="inst-cell">
+                            <img
+                              src={getAvatarDataUrl(row.student_name, fullStudent?.photo_url)}
+                              alt={row.student_name}
+                              className="avatar-thumb"
+                            />
+                            <strong>{row.student_name}</strong>
+                          </div>
+                        </td>
+                        <td><code>{row.enrollment_number}</code></td>
+                        <td>{row.attended_sessions} / {row.total_sessions}</td>
+                        <td>
+                          <span className={`pill ${row.percentage >= 75 ? 'pill--active' : 'pill--suspended'}`}>
+                            {row.percentage}%
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -352,7 +388,7 @@ export default function FacultyDashboard() {
                 onChange={(e) => setMarkForm((p) => ({ ...p, sectionId: e.target.value }))}
               >
                 {sections.map((sec) => (
-                  <option key={sec.section_id} value={sec.section_id}>{sec.section_name} ({sec.class_name})</option>
+                  <option key={sec.section_id} value={sec.section_id}>{sec.section_name}</option>
                 ))}
               </select>
               <input
@@ -406,6 +442,12 @@ export default function FacultyDashboard() {
         </section>
       )}
 
+      {activeTab === 'timetable' && (
+        <section className="panel">
+          <ClassTimetableMatrix entries={timetable} sections={sections} />
+        </section>
+      )}
+
       {activeTab === 'marks' && (
         <section className="panel">
           <div className="panel__header">
@@ -448,7 +490,6 @@ export default function FacultyDashboard() {
               type="number"
               min={0}
               max={100}
-              placeholder="Marks"
               value={marksForm.marksObtained}
               onChange={(e) => setMarksForm((p) => ({ ...p, marksObtained: e.target.value }))}
             />
@@ -456,12 +497,11 @@ export default function FacultyDashboard() {
               type="number"
               min={1}
               max={100}
-              placeholder="Max"
               value={marksForm.maxMarks}
               onChange={(e) => setMarksForm((p) => ({ ...p, maxMarks: e.target.value }))}
             />
             <input
-              placeholder="Grade (A+)"
+              placeholder="Grade"
               value={marksForm.grade}
               onChange={(e) => setMarksForm((p) => ({ ...p, grade: e.target.value }))}
             />
@@ -548,7 +588,6 @@ export default function FacultyDashboard() {
                           max={100}
                           className="mini-input"
                           style={{ width: 76 }}
-                          placeholder="Score"
                           value={scoreInputs[sub.id] ?? sub.score ?? 18}
                           onChange={(e) =>
                             setScoreInputs((p) => ({ ...p, [sub.id]: e.target.value }))
@@ -578,12 +617,31 @@ export default function FacultyDashboard() {
         <section className="panel">
           <div className="panel__header">
             <h2>Faculty Profile &amp; Assigned Subjects</h2>
+            {profile && (
+              <button
+                type="button"
+                className="btn btn--sm btn--primary"
+                onClick={() => {
+                  setSelectedPerson(profile);
+                  setSelectedPersonRole('FACULTY');
+                }}
+              >
+                <IdCard size={14} /> Open My Digital ID Card
+              </button>
+            )}
           </div>
           {profile && (
             <div className="profile-banner">
-              <div>
-                <strong>{profile.name}</strong>
-                <p>{profile.designation} · {profile.department_name || 'Department'}</p>
+              <div className="inst-cell">
+                <img
+                  src={getAvatarDataUrl(profile.name, profile.photo_url)}
+                  alt={profile.name}
+                  className="avatar-thumb avatar-thumb--lg"
+                />
+                <div>
+                  <strong>{profile.name}</strong>
+                  <p>{profile.designation} · {profile.program_name} ({profile.department_name})</p>
+                </div>
               </div>
               <div>
                 <code>{profile.employee_code}</code>
@@ -645,6 +703,13 @@ export default function FacultyDashboard() {
           </ul>
         </section>
       )}
+
+      <PersonIdCardModal
+        person={selectedPerson}
+        roleLabel={selectedPersonRole}
+        institutionSlug={institutionSlug || 'mgimt'}
+        onClose={() => setSelectedPerson(null)}
+      />
     </DashboardLayout>
   );
 }

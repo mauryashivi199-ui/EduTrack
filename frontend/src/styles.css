@@ -1515,6 +1515,294 @@ code {
   color: #475569;
 }
 
+.sidebar__user--row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.avatar-thumb--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.clickable-row {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.clickable-row:hover {
+  background: #f8fafc;
+}
+
+.dept-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dept-card__prog {
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Official MGIMT Class Time Table Matrix */
+.timetable-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.timetable-sheet__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 12px;
+}
+
+.timetable-sheet__heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #0f172a;
+}
+
+.timetable-sheet__heading p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.timetable-sheet__picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timetable-sheet__picker select {
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.matrix-table th,
+.matrix-table td {
+  border: 1px solid #cbd5e1;
+  padding: 10px 8px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.matrix-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.matrix-table th small {
+  display: block;
+  font-weight: 600;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.matrix-day {
+  font-weight: 700;
+  background: #f8fafc;
+  color: #1e293b;
+  min-width: 96px;
+}
+
+.matrix-cell strong {
+  display: block;
+  color: #0f172a;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+
+.matrix-cell code {
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.matrix-cell span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.timetable-signatories {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 14px;
+  margin-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* Digital ID Card Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.id-card-modal {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+}
+
+.id-card__top-bar {
+  background: linear-gradient(135deg, #1e3a8a, #0f172a);
+  color: #ffffff;
+  padding: 14px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.id-card__college {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.id-card__college strong {
+  display: block;
+  font-size: 14px;
+}
+
+.id-card__college span {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.id-card__body {
+  padding: 20px;
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.id-card__photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.id-card__photo {
+  width: 108px;
+  height: 108px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 3px solid #e0e7ff;
+}
+
+.id-card__role-tag {
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+}
+
+.id-card__details {
+  flex: 1;
+}
+
+.id-card__details h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.id-card__code {
+  margin: 4px 0 14px;
+  font-family: monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.id-card__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 0;
+}
+
+.id-card__grid dt {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.id-card__grid dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.id-card__footer {
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: #64748b;
+}
+
 @media (max-width: 900px) {
   .hero-split {
     grid-template-columns: 1fr;

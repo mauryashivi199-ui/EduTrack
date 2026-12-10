@@ -20,6 +20,7 @@ import { validate } from '../middleware/validate.js';
 const router = Router();
 
 const departmentSchema = z.object({
+  programName: z.string().min(2).max(100).default('B.Tech'),
   name: z.string().min(2).max(150),
   code: z.string().min(2).max(30),
 });

@@ -11,16 +11,23 @@ export async function listTimetableEntries({ tenantId, role, sectionId = null })
 
     const res = await client.query(
       `SELECT te.id, te.day_of_week, te.start_time, te.end_time, te.room_number,
-              sub.name AS subject_name, sub.code AS subject_code,
-              u.name AS faculty_name, sec.name AS section_name
+              sub.name AS subject_name, sub.code AS subject_code, sub.credits,
+              u.name AS faculty_name, f.employee_code,
+              sec.id AS section_id, sec.name AS section_name,
+              cls.name AS class_name, d.program_name, d.code AS department_code,
+              sess.name AS session_name
        FROM timetable_entries te
        JOIN timetables t ON t.id = te.timetable_id
+       JOIN academic_sessions sess ON sess.id = t.academic_session_id
        JOIN sections sec ON sec.id = t.section_id
+       JOIN classes cls ON cls.id = sec.class_id
+       JOIN courses c ON c.id = cls.course_id
+       JOIN departments d ON d.id = c.department_id
        JOIN subjects sub ON sub.id = te.subject_id
        JOIN faculty f ON f.id = te.faculty_id
        JOIN users u ON u.id = f.user_id
        ${filter}
-       ORDER BY te.day_of_week ASC, te.start_time ASC`,
+       ORDER BY d.program_name ASC, sec.name ASC, te.day_of_week ASC, te.start_time ASC`,
       params
     );
     return res.rows;

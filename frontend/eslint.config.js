@@ -14,6 +14,7 @@ export default [
         fetch: 'readonly',
         Blob: 'readonly',
         URL: 'readonly',
+        encodeURIComponent: 'readonly',
       },
     },
     rules: {

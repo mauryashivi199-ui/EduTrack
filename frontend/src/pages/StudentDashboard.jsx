@@ -8,32 +8,29 @@ import {
   Check,
   CreditCard,
   Download,
+  IdCard,
   User,
 } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout.jsx';
+import ClassTimetableMatrix from '../components/ClassTimetableMatrix.jsx';
+import PersonIdCardModal from '../components/PersonIdCardModal.jsx';
 import { AttendanceTrendChart } from '../components/AnalyticsCharts.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { downloadCsv } from '../utils/exportCsv.js';
-
-const DAY_NAMES = {
-  1: 'Monday',
-  2: 'Tuesday',
-  3: 'Wednesday',
-  4: 'Thursday',
-  5: 'Friday',
-  6: 'Saturday',
-};
+import { getAvatarDataUrl } from '../utils/avatar.js';
 
 export default function StudentDashboard() {
   const { accessToken, institutionSlug } = useAuth();
   const [activeTab, setActiveTab] = useState('attendance');
+  const [showIdCard, setShowIdCard] = useState(false);
   const [profile, setProfile] = useState(null);
   const [summary, setSummary] = useState({ total_sessions: 0, attended_sessions: 0, percentage: 0 });
   const [results, setResults] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [timetable, setTimetable] = useState([]);
+  const [sections, setSections] = useState([]);
   const [fees, setFees] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [remarksMap, setRemarksMap] = useState({});
@@ -42,16 +39,18 @@ export default function StudentDashboard() {
 
   const loadData = async () => {
     try {
-      const [meRes, attRes, exRes, assignRes, subRes, ttRes, feeRes, notifRes] = await Promise.all([
-        apiRequest('/students/me', { token: accessToken }),
-        apiRequest('/attendance/summary', { token: accessToken }),
-        apiRequest('/exams/results', { token: accessToken }),
-        apiRequest('/assignments', { token: accessToken }),
-        apiRequest('/assignments/submissions', { token: accessToken }),
-        apiRequest('/timetable', { token: accessToken }),
-        apiRequest('/fees/student-fees', { token: accessToken }),
-        apiRequest('/notifications', { token: accessToken }),
-      ]);
+      const [meRes, attRes, exRes, assignRes, subRes, ttRes, secRes, feeRes, notifRes] =
+        await Promise.all([
+          apiRequest('/students/me', { token: accessToken }),
+          apiRequest('/attendance/summary', { token: accessToken }),
+          apiRequest('/exams/results', { token: accessToken }),
+          apiRequest('/assignments', { token: accessToken }),
+          apiRequest('/assignments/submissions', { token: accessToken }),
+          apiRequest('/timetable', { token: accessToken }),
+          apiRequest('/academic/sections', { token: accessToken }),
+          apiRequest('/fees/student-fees', { token: accessToken }),
+          apiRequest('/notifications', { token: accessToken }),
+        ]);
       setProfile(meRes.student || null);
       if (attRes.summary && !Array.isArray(attRes.summary)) {
         setSummary(attRes.summary);
@@ -60,6 +59,7 @@ export default function StudentDashboard() {
       setAssignments(assignRes.assignments || []);
       setSubmissions(subRes.submissions || []);
       setTimetable(ttRes.entries || []);
+      setSections(secRes.sections || []);
       setFees(feeRes.studentFees || []);
       setNotifications(notifRes.notifications || []);
     } catch (err) {
@@ -104,7 +104,8 @@ export default function StudentDashboard() {
   const handleDownloadReport = () => {
     const rows = [
       ['Student Name', profile?.name || '', 'Enrollment #', profile?.enrollment_number || ''],
-      ['Department', profile?.department_name || '', 'Attendance %', `${summary.percentage}%`],
+      ['Course', profile?.program_name || '', 'Department', profile?.department_name || ''],
+      ['Attendance %', `${summary.percentage}%`, 'Classes', `${summary.attended_sessions}/${summary.total_sessions}`],
       ['', '', '', ''],
       ['Exam', 'Subject', 'Marks', 'Grade'],
       ...results.map((r) => [r.exam_name, r.subject_name, `${r.marks_obtained}/${r.max_marks}`, r.grade || '-']),
@@ -126,23 +127,52 @@ export default function StudentDashboard() {
   return (
     <DashboardLayout
       title="Student Academic Portal"
-      subtitle="Profile, attendance standing, AKTU marks, weekly timetable, assignments & report download"
+      subtitle="My Digital ID Card, attendance, class timetable, AKTU marks, assignments & fees"
       institutionSlug={institutionSlug || 'mgimt'}
-      institutionName={profile?.institution_name || 'M.G. Institute of Management & Technology (MGIMT)'}
+      institutionName={profile?.institution_name || 'M.G. Institute of Management & Technology, Banthara - Lucknow'}
       activeTab={activeTab}
       onTabChange={setActiveTab}
       navItems={[
         { id: 'attendance', label: 'My Attendance', icon: <CalendarCheck size={16} /> },
+        { id: 'timetable', label: 'Class Time Table', icon: <Calendar size={16} /> },
         { id: 'results', label: 'Exam Results', icon: <Award size={16} /> },
         { id: 'assignments', label: 'Assignments', icon: <BookOpenCheck size={16} /> },
-        { id: 'timetable', label: 'Timetable', icon: <Calendar size={16} /> },
         { id: 'fees', label: 'Fee Status', icon: <CreditCard size={16} /> },
-        { id: 'profile', label: 'My Profile', icon: <User size={16} /> },
+        { id: 'profile', label: 'My Digital ID Card', icon: <User size={16} /> },
         { id: 'notifications', label: 'Notifications', icon: <Bell size={16} /> },
       ]}
     >
       {error && <div className="alert alert--error">{error}</div>}
       {successMsg && <div className="alert alert--success">{successMsg}</div>}
+
+      {profile && (
+        <div className="profile-banner clickable-row" onClick={() => setShowIdCard(true)}>
+          <div className="inst-cell">
+            <img
+              src={getAvatarDataUrl(profile.name, profile.photo_url)}
+              alt={profile.name}
+              className="avatar-thumb avatar-thumb--lg"
+            />
+            <div>
+              <strong>{profile.name}</strong>
+              <p>
+                {profile.program_name || 'B.Tech'} · {profile.department_name || 'Engineering'} ·{' '}
+                <code>{profile.enrollment_number}</code>
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn--sm btn--primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowIdCard(true);
+            }}
+          >
+            <IdCard size={14} /> Open My Photo ID Card
+          </button>
+        </div>
+      )}
 
       <div className="stats-grid">
         <div className="stat-card stat-card--accent">
@@ -196,6 +226,12 @@ export default function StudentDashboard() {
             points={studentTrend}
           />
         </>
+      )}
+
+      {activeTab === 'timetable' && (
+        <section className="panel">
+          <ClassTimetableMatrix entries={timetable} sections={sections} />
+        </section>
       )}
 
       {activeTab === 'results' && (
@@ -288,30 +324,6 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      {activeTab === 'timetable' && (
-        <section className="panel">
-          <div className="panel__header"><h2>Weekly Class Timetable</h2></div>
-          <div className="timetable-grid">
-            {[1, 2, 3, 4, 5, 6].map((day) => {
-              const slots = timetable.filter((t) => t.day_of_week === day);
-              return (
-                <div key={day} className="timetable-day">
-                  <h3>{DAY_NAMES[day]}</h3>
-                  {slots.map((slot) => (
-                    <div key={slot.id} className="timetable-slot">
-                      <span className="slot-time">{slot.start_time} – {slot.end_time}</span>
-                      <strong>{slot.subject_name}</strong>
-                      <small>{slot.faculty_name} · {slot.room_number}</small>
-                    </div>
-                  ))}
-                  {slots.length === 0 && <p className="empty-slot">No classes</p>}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
       {activeTab === 'fees' && (
         <section className="panel">
           <div className="panel__header"><h2>Fee Status</h2></div>
@@ -328,20 +340,30 @@ export default function StudentDashboard() {
 
       {activeTab === 'profile' && (
         <section className="panel">
-          <div className="panel__header"><h2>Student Academic Profile</h2></div>
-          {profile ? (
+          <div className="panel__header">
+            <h2>My Digital Campus ID Card</h2>
+            <button type="button" className="btn btn--sm btn--primary" onClick={() => setShowIdCard(true)}>
+              <IdCard size={14} /> View Full ID Card
+            </button>
+          </div>
+          {profile && (
             <div className="profile-banner">
-              <div>
-                <strong>{profile.name}</strong>
-                <p>{profile.department_name || 'Engineering'} ({profile.department_code || 'AKTU'})</p>
+              <div className="inst-cell">
+                <img
+                  src={getAvatarDataUrl(profile.name, profile.photo_url)}
+                  alt={profile.name}
+                  className="avatar-thumb avatar-thumb--lg"
+                />
+                <div>
+                  <strong>{profile.name}</strong>
+                  <p>{profile.program_name} · {profile.department_name}</p>
+                </div>
               </div>
               <div>
                 <code>{profile.enrollment_number}</code>
                 <p>{profile.email}</p>
               </div>
             </div>
-          ) : (
-            <p className="empty-cell">Loading student profile...</p>
           )}
         </section>
       )}
@@ -383,6 +405,13 @@ export default function StudentDashboard() {
           </div>
         </section>
       )}
+
+      <PersonIdCardModal
+        person={showIdCard ? profile : null}
+        roleLabel="STUDENT"
+        institutionSlug={institutionSlug || 'mgimt'}
+        onClose={() => setShowIdCard(false)}
+      />
     </DashboardLayout>
   );
 }

@@ -1,5 +1,6 @@
 -- ============================================================================
--- EduTrack Seed Data: AKTU Lucknow Colleges + MGIMT (AKTU 649 / BTE 2288)
+-- EduTrack Seed Data: AKTU Lucknow Colleges + MGIMT Banthara-Lucknow
+-- 7 Academic Courses: B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma, Nursing
 -- Default demo password for all seeded accounts: Admin@12345
 -- ============================================================================
 
@@ -30,7 +31,7 @@ INSERT INTO subscription_plans (name, code, max_students, max_faculty, monthly_p
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO institutions (name, slug, domain, contact_email, status) VALUES
-    ('M.G. Institute of Management & Technology (MGIMT), Lucknow', 'mgimt', 'mgimt.edu.in', 'admin@mgimt.edu.in', 'active'),
+    ('M.G. Institute of Management & Technology, Banthara - Lucknow', 'mgimt', 'mgimt.edu.in', 'admin@mgimt.edu.in', 'active'),
     ('IET Lucknow (AKTU)', 'iet-lucknow', 'ietlucknow.ac.in', 'registrar@ietlucknow.ac.in', 'active'),
     ('BBDITM Lucknow (AKTU)', 'bbditm-lko', 'bbditm.ac.in', 'admin@bbditm.ac.in', 'active'),
     ('SRMCEM Lucknow (AKTU)', 'srmcem-lko', 'srmcem.ac.in', 'info@srmcem.ac.in', 'active'),
@@ -60,88 +61,47 @@ DECLARE
     u_sa UUID;
     u_tmp UUID;
 
-    -- MGIMT Departments
-    d_cse UUID;
-    d_it UUID;
-    d_ce UUID;
-    d_me UUID;
-    d_ee UUID;
-    d_ece UUID;
-    d_aiml UUID;
-    d_ds UUID;
-    d_mba UUID;
-    d_mca UUID;
-    d_bba UUID;
-    d_bca UUID;
-    d_poly UUID;
+    -- B.Tech Departments
+    d_cse UUID; d_aiml UUID; d_it UUID; d_me UUID; d_ee UUID; d_ce UUID; d_ece UUID; d_bt UUID;
+    -- Polytechnic Departments
+    d_poly_ce UUID; d_poly_cs UUID; d_poly_ee UUID; d_poly_me UUID; d_poly_ch UUID;
+    -- B.Ed Departments
+    d_bed_sci UUID; d_bed_art UUID; d_bed_com UUID;
+    -- B.Com Departments
+    d_bcom_acc UUID; d_bcom_bnk UUID; d_bcom_tax UUID;
+    -- D.Pharma & B.Pharma Departments
+    d_dph_phm UUID; d_dph_chm UUID;
+    d_bph_phm UUID; d_bph_col UUID; d_bph_cog UUID;
+    -- Nursing Departments
+    d_nur_med UUID; d_nur_com UUID; d_nur_obg UUID;
 
     sess_id UUID;
-    c_cse UUID;
-    c_it UUID;
-    c_ce UUID;
-    c_me UUID;
-    c_ee UUID;
-    c_ece UUID;
-    c_aiml UUID;
-    c_ds UUID;
-    c_mba UUID;
-    c_mca UUID;
-    c_bba UUID;
-    c_bca UUID;
-    c_poly UUID;
 
-    cls_cse5 UUID;
-    cls_it5 UUID;
-    cls_ce5 UUID;
-    cls_me5 UUID;
-    cls_ee5 UUID;
-    cls_ece5 UUID;
-    cls_aiml3 UUID;
-    cls_ds3 UUID;
-    cls_mba1 UUID;
-    cls_mca1 UUID;
-    cls_bca1 UUID;
-    cls_poly3 UUID;
-    sec_cse_a UUID;
-    sec_cse_b UUID;
-    sec_it_a UUID;
-    sec_ce_a UUID;
-    sec_me_a UUID;
-    sec_ee_a UUID;
+    -- Courses
+    c_cse UUID; c_aiml UUID; c_it UUID; c_me UUID; c_ee UUID; c_ce UUID; c_bt UUID;
+    c_poly_cs UUID; c_poly_ce UUID; c_bed UUID; c_bcom UUID; c_dph UUID; c_bph UUID; c_nur UUID;
 
-    sub_cloud UUID;
-    sub_dbms UUID;
-    sub_os UUID;
-    sub_web UUID;
-    sub_struct UUID;
-    sub_thermo UUID;
-    sub_power UUID;
+    -- Classes & Sections
+    cls_btech4 UUID; cls_poly3 UUID; cls_bed1 UUID; cls_bcom1 UUID; cls_dph1 UUID; cls_bph1 UUID; cls_nur1 UUID;
+    sec_btech4 UUID; sec_poly3 UUID; sec_bed1 UUID; sec_bcom1 UUID; sec_dph1 UUID; sec_bph1 UUID; sec_nur1 UUID;
 
-    fac_1 UUID;
-    fac_2 UUID;
-    fac_3 UUID;
-    fac_4 UUID;
-    fac_5 UUID;
+    -- Subjects (including exact MGIMT B.Tech 4th Year AI&ML / CSE subjects from printed timetable)
+    sub_pm UUID; sub_ai_dl UUID; sub_iot UUID; sub_pdp UUID; sub_startup UUID; sub_mini UUID; sub_lab_ai UUID; sub_proj1 UUID;
+    sub_poly_os UUID; sub_poly_db UUID;
+    sub_bed_ped UUID; sub_bcom_acc UUID; sub_dph_phm UUID; sub_bph_col UUID; sub_nur_med UUID;
 
-    stu_1 UUID;
-    stu_2 UUID;
-    stu_3 UUID;
-    stu_4 UUID;
-    stu_5 UUID;
-    stu_6 UUID;
-    stu_7 UUID;
-    stu_8 UUID;
-    stu_9 UUID;
-    stu_10 UUID;
+    -- Faculty
+    fac_santosh UUID; fac_ananya UUID; fac_vivek UUID; fac_alok UUID; fac_manoj UUID; fac_neha UUID; fac_pharma UUID; fac_nursing UUID;
 
-    att_s1 UUID;
-    att_s2 UUID;
-    att_s3 UUID;
+    -- Students
+    stu_1 UUID; stu_2 UUID; stu_3 UUID; stu_4 UUID; stu_5 UUID; stu_6 UUID;
+    stu_7 UUID; stu_8 UUID; stu_9 UUID; stu_10 UUID; stu_11 UUID; stu_12 UUID;
+
+    att_s1 UUID; att_s2 UUID;
     exam_mid UUID;
-    exam_bte UUID;
-    fs_btech UUID;
-    tt_id UUID;
-
+    fs_btech UUID; fs_dph UUID; fs_nur UUID;
+    tt_btech UUID; tt_poly UUID; tt_bed UUID; tt_bcom UUID; tt_dph UUID; tt_bph UUID; tt_nur UUID;
+    day_i INTEGER;
     i_idx INTEGER;
     tmp_inst UUID;
     extra_insts UUID[];
@@ -172,345 +132,356 @@ BEGIN
             (i_gitm, p_starter, 'trial');
     END IF;
 
-    -- Platform Super Admin
     SELECT id INTO u_sa FROM users WHERE institution_id IS NULL AND email = 'superadmin@edutrack.local';
     IF u_sa IS NULL THEN
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (NULL, 'Platform Super Admin', 'superadmin@edutrack.local', pwd_hash, 'active')
-        RETURNING id INTO u_sa;
+        VALUES (NULL, 'Platform Super Admin', 'superadmin@edutrack.local', pwd_hash, 'active') RETURNING id INTO u_sa;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_sa, r_super, NULL);
     END IF;
 
-    -- MGIMT Lucknow Full Engineering & Management Structure
     IF NOT EXISTS (SELECT 1 FROM departments WHERE institution_id = i_mgimt) THEN
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Computer Science & Engineering', 'CSE') RETURNING id INTO d_cse;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Information Technology', 'IT') RETURNING id INTO d_it;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Civil Engineering', 'CE') RETURNING id INTO d_ce;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Mechanical Engineering', 'ME') RETURNING id INTO d_me;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Electrical Engineering', 'EE') RETURNING id INTO d_ee;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Electronics & Communication', 'ECE') RETURNING id INTO d_ece;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Artificial Intelligence & ML', 'AIML') RETURNING id INTO d_aiml;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'CSE (Data Science)', 'DS') RETURNING id INTO d_ds;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Master of Business Admin', 'MBA') RETURNING id INTO d_mba;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Master of Computer Applications', 'MCA') RETURNING id INTO d_mca;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Bachelor of Business Admin', 'BBA') RETURNING id INTO d_bba;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Bachelor of Computer Applications', 'BCA') RETURNING id INTO d_bca;
-        INSERT INTO departments (institution_id, name, code) VALUES (i_mgimt, 'Polytechnic Diploma (BTE)', 'POLY') RETURNING id INTO d_poly;
+        -- 1. B.Tech Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Computer Science & Engineering (CSE)', 'CSE') RETURNING id INTO d_cse;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'CSE (Artificial Intelligence & ML)', 'AIML') RETURNING id INTO d_aiml;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Information Technology (IT)', 'IT') RETURNING id INTO d_it;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Mechanical Engineering (ME)', 'ME') RETURNING id INTO d_me;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Electrical Engineering (EE)', 'EE') RETURNING id INTO d_ee;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Civil Engineering (CE)', 'CE') RETURNING id INTO d_ce;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Electronics & Communication (EC)', 'EC') RETURNING id INTO d_ece;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Tech', 'Biotechnology (BT)', 'BT') RETURNING id INTO d_bt;
 
+        -- 2. Polytechnic (BTE Code 2288) Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Polytechnic', 'Civil Engineering (Polytechnic)', 'POLY-CE') RETURNING id INTO d_poly_ce;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Polytechnic', 'Computer Science (Polytechnic)', 'POLY-CS') RETURNING id INTO d_poly_cs;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Polytechnic', 'Electrical Engineering (Polytechnic)', 'POLY-EE') RETURNING id INTO d_poly_ee;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Polytechnic', 'Mechanical Engineering (Polytechnic)', 'POLY-ME') RETURNING id INTO d_poly_me;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Polytechnic', 'Chemical Engineering (Polytechnic)', 'POLY-CH') RETURNING id INTO d_poly_ch;
+
+        -- 3. B.Ed Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Ed', 'Science & Mathematics Pedagogy', 'BED-SCI') RETURNING id INTO d_bed_sci;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Ed', 'Arts & Humanities Pedagogy', 'BED-ART') RETURNING id INTO d_bed_art;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Ed', 'Commerce & Social Studies', 'BED-COM') RETURNING id INTO d_bed_com;
+
+        -- 4. B.Com Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Com', 'Accounting & Finance', 'BCOM-ACC') RETURNING id INTO d_bcom_acc;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Com', 'Banking & Insurance', 'BCOM-BNK') RETURNING id INTO d_bcom_bnk;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Com', 'Taxation & Auditing', 'BCOM-TAX') RETURNING id INTO d_bcom_tax;
+
+        -- 5. D.Pharma Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'D.Pharma', 'Pharmaceutics (Diploma)', 'DPH-PHM') RETURNING id INTO d_dph_phm;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'D.Pharma', 'Pharmaceutical Chemistry', 'DPH-CHM') RETURNING id INTO d_dph_chm;
+
+        -- 6. B.Pharma Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Pharma', 'Pharmaceutics (B.Pharma)', 'BPH-PHM') RETURNING id INTO d_bph_phm;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Pharma', 'Pharmacology & Toxicology', 'BPH-COL') RETURNING id INTO d_bph_col;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'B.Pharma', 'Pharmacognosy', 'BPH-COG') RETURNING id INTO d_bph_cog;
+
+        -- 7. Nursing Departments
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Nursing', 'Medical-Surgical Nursing', 'NUR-MED') RETURNING id INTO d_nur_med;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Nursing', 'Community Health Nursing', 'NUR-COM') RETURNING id INTO d_nur_com;
+        INSERT INTO departments (institution_id, program_name, name, code) VALUES (i_mgimt, 'Nursing', 'Obstetrics & Gynecology', 'NUR-OBG') RETURNING id INTO d_nur_obg;
+
+        -- Academic Session
         INSERT INTO academic_sessions (institution_id, name, start_date, end_date, is_current)
-        VALUES (i_mgimt, '2026-27 (AKTU Odd Sem)', '2026-08-01', '2027-01-31', TRUE)
+        VALUES (i_mgimt, '2025-26 / 2026-27 (AKTU & BTE)', '2026-07-15', '2027-05-30', TRUE)
         RETURNING id INTO sess_id;
 
+        -- Courses mapped to each Program
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_aiml, 'B.Tech 4th Year (CSE / AI&ML)', 'BTECH-AIML', 4) RETURNING id INTO c_aiml;
         INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_cse, 'B.Tech CSE', 'BTECH-CSE', 4) RETURNING id INTO c_cse;
         INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_it, 'B.Tech IT', 'BTECH-IT', 4) RETURNING id INTO c_it;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_ce, 'B.Tech Civil Engineering', 'BTECH-CE', 4) RETURNING id INTO c_ce;
         INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_me, 'B.Tech Mechanical Engineering', 'BTECH-ME', 4) RETURNING id INTO c_me;
         INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_ee, 'B.Tech Electrical Engineering', 'BTECH-EE', 4) RETURNING id INTO c_ee;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_ece, 'B.Tech Electronics & Comm.', 'BTECH-ECE', 4) RETURNING id INTO c_ece;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_aiml, 'B.Tech AI & ML', 'BTECH-AIML', 4) RETURNING id INTO c_aiml;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_ds, 'B.Tech Data Science', 'BTECH-DS', 4) RETURNING id INTO c_ds;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_mba, 'MBA Management', 'MBA-GEN', 2) RETURNING id INTO c_mba;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_mca, 'MCA Computing', 'MCA-GEN', 2) RETURNING id INTO c_mca;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bba, 'BBA Management', 'BBA-GEN', 3) RETURNING id INTO c_bba;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bca, 'BCA Computer Applications', 'BCA-GEN', 3) RETURNING id INTO c_bca;
-        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_poly, 'Diploma in Engineering (BTE 2288)', 'DIP-ENG', 3) RETURNING id INTO c_poly;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_ce, 'B.Tech Civil Engineering', 'BTECH-CE', 4) RETURNING id INTO c_ce;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bt, 'B.Tech Biotechnology', 'BTECH-BT', 4) RETURNING id INTO c_bt;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_poly_cs, 'Polytechnic Diploma (Computer Science)', 'POLY-CS', 3) RETURNING id INTO c_poly_cs;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_poly_ce, 'Polytechnic Diploma (Civil Engg)', 'POLY-CE', 3) RETURNING id INTO c_poly_ce;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bed_sci, 'Bachelor of Education (B.Ed)', 'BED-2Y', 2) RETURNING id INTO c_bed;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bcom_acc, 'Bachelor of Commerce (B.Com)', 'BCOM-3Y', 3) RETURNING id INTO c_bcom;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_dph_phm, 'Diploma in Pharmacy (D.Pharma)', 'DPHARMA-2Y', 2) RETURNING id INTO c_dph;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_bph_phm, 'Bachelor of Pharmacy (B.Pharma)', 'BPHARMA-4Y', 4) RETURNING id INTO c_bph;
+        INSERT INTO courses (institution_id, department_id, name, code, duration_years) VALUES (i_mgimt, d_nur_med, 'B.Sc Nursing & Healthcare', 'NURSING-4Y', 4) RETURNING id INTO c_nur;
 
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_cse, 'B.Tech CSE - Sem 5', 5) RETURNING id INTO cls_cse5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_it, 'B.Tech IT - Sem 5', 5) RETURNING id INTO cls_it5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_ce, 'B.Tech CE - Sem 5', 5) RETURNING id INTO cls_ce5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_me, 'B.Tech ME - Sem 5', 5) RETURNING id INTO cls_me5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_ee, 'B.Tech EE - Sem 5', 5) RETURNING id INTO cls_ee5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_ece, 'B.Tech ECE - Sem 5', 5) RETURNING id INTO cls_ece5;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_aiml, 'B.Tech AIML - Sem 3', 3) RETURNING id INTO cls_aiml3;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_ds, 'B.Tech DS - Sem 3', 3) RETURNING id INTO cls_ds3;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_mba, 'MBA - Sem 1', 1) RETURNING id INTO cls_mba1;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_mca, 'MCA - Sem 1', 1) RETURNING id INTO cls_mca1;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_bca, 'BCA - Sem 1', 1) RETURNING id INTO cls_bca1;
-        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_poly, 'Diploma - Sem 3', 3) RETURNING id INTO cls_poly3;
+        -- Classes & Sections
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_aiml, 'B.Tech 4th Year (CSE / AI&ML)', 4) RETURNING id INTO cls_btech4;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_poly_cs, 'Polytechnic 2nd Year (CS)', 2) RETURNING id INTO cls_poly3;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_bed, 'B.Ed 1st Year', 1) RETURNING id INTO cls_bed1;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_bcom, 'B.Com 1st Year', 1) RETURNING id INTO cls_bcom1;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_dph, 'D.Pharma 1st Year', 1) RETURNING id INTO cls_dph1;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_bph, 'B.Pharma 1st Year', 1) RETURNING id INTO cls_bph1;
+        INSERT INTO classes (institution_id, course_id, name, semester_or_year) VALUES (i_mgimt, c_nur, 'B.Sc Nursing 1st Year', 1) RETURNING id INTO cls_nur1;
 
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_cse5, 'CSE-5A') RETURNING id INTO sec_cse_a;
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_cse5, 'CSE-5B') RETURNING id INTO sec_cse_b;
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_it5, 'IT-5A') RETURNING id INTO sec_it_a;
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_ce5, 'CE-5A') RETURNING id INTO sec_ce_a;
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_me5, 'ME-5A') RETURNING id INTO sec_me_a;
-        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_ee5, 'EE-5A') RETURNING id INTO sec_ee_a;
-        INSERT INTO sections (institution_id, class_id, name) VALUES
-            (i_mgimt, cls_ece5, 'ECE-5A'),
-            (i_mgimt, cls_aiml3, 'AIML-3A'),
-            (i_mgimt, cls_ds3, 'DS-3A'),
-            (i_mgimt, cls_mba1, 'MBA-1A'),
-            (i_mgimt, cls_mca1, 'MCA-1A'),
-            (i_mgimt, cls_bca1, 'BCA-1A'),
-            (i_mgimt, cls_poly3, 'POLY-3A');
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_btech4, 'B.Tech 4th Yr (CSE / AI&ML)') RETURNING id INTO sec_btech4;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_poly3, 'Polytechnic CS-A') RETURNING id INTO sec_poly3;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_bed1, 'B.Ed Sec-A') RETURNING id INTO sec_bed1;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_bcom1, 'B.Com Sec-A') RETURNING id INTO sec_bcom1;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_dph1, 'D.Pharma Sec-A') RETURNING id INTO sec_dph1;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_bph1, 'B.Pharma Sec-A') RETURNING id INTO sec_bph1;
+        INSERT INTO sections (institution_id, class_id, name) VALUES (i_mgimt, cls_nur1, 'Nursing Sec-A') RETURNING id INTO sec_nur1;
 
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_cse, 'Cloud Computing & AWS', 'KCS-501', 4.0) RETURNING id INTO sub_cloud;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_cse, 'Database Management Systems', 'KCS-502', 4.0) RETURNING id INTO sub_dbms;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_cse, 'Operating Systems', 'KCS-503', 3.5) RETURNING id INTO sub_os;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_it, 'Web Technology & React', 'KIT-501', 4.0) RETURNING id INTO sub_web;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_ce, 'Structural Analysis', 'KCE-501', 4.0) RETURNING id INTO sub_struct;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_me, 'Applied Thermodynamics', 'KME-501', 4.0) RETURNING id INTO sub_thermo;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_ee, 'Power Systems Engineering', 'KEE-501', 4.0) RETURNING id INTO sub_power;
-        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES
-            (i_mgimt, c_ece, 'Digital Signal Processing', 'KEC-501', 4.0),
-            (i_mgimt, c_aiml, 'Machine Learning & Neural Nets', 'KAI-301', 4.0),
-            (i_mgimt, c_ds, 'Big Data & Analytics', 'KDS-301', 4.0),
-            (i_mgimt, c_mba, 'Financial & Strategic Management', 'KMB-101', 4.0),
-            (i_mgimt, c_mca, 'Enterprise Java & Microservices', 'KCA-101', 4.0),
-            (i_mgimt, c_bba, 'Business Economics', 'BBA-101', 3.0),
-            (i_mgimt, c_bca, 'Data Structures in C++', 'BCA-101', 4.0),
-            (i_mgimt, c_poly, 'Applied Mechanics & Workshop', 'BTE-301', 4.0);
+        -- Subjects (Exact MGIMT B.Tech 4th Year CSE/AI&ML Printed Timetable + Other Courses)
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Project Management (PM)', 'BOE070', 4.0) RETURNING id INTO sub_pm;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Artificial Intelligence / Deep Learning', 'BCS701/BAI701', 4.0) RETURNING id INTO sub_ai_dl;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Internet of Things (IoT)', 'BCS070', 4.0) RETURNING id INTO sub_iot;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Personality Development (PDP)', 'PDP', 2.0) RETURNING id INTO sub_pdp;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Startup & Entrepreneurial Assessment', 'BCS754', 2.0) RETURNING id INTO sub_startup;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Mini Project / Internship Assessment', 'BCS752', 2.0) RETURNING id INTO sub_mini;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'LAB AI / LAB DL', 'BCS751/BAI751', 2.0) RETURNING id INTO sub_lab_ai;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_aiml, 'Project I', 'BCS753', 4.0) RETURNING id INTO sub_proj1;
+
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_poly_cs, 'Operating Systems (Poly)', 'BTE-301', 4.0) RETURNING id INTO sub_poly_os;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_poly_cs, 'DBMS & SQL Lab', 'BTE-302', 4.0) RETURNING id INTO sub_poly_db;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_bed, 'Childhood & Pedagogy', 'BED-101', 4.0) RETURNING id INTO sub_bed_ped;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_bcom, 'Corporate Accounting', 'BCOM-101', 4.0) RETURNING id INTO sub_bcom_acc;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_dph, 'Pharmaceutics I', 'DPH-101', 4.0) RETURNING id INTO sub_dph_phm;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_bph, 'Human Anatomy & Pharmacology', 'BPH-101', 4.0) RETURNING id INTO sub_bph_col;
+        INSERT INTO subjects (institution_id, course_id, name, code, credits) VALUES (i_mgimt, c_nur, 'Anatomy & Nursing Foundations', 'NUR-101', 4.0) RETURNING id INTO sub_nur_med;
 
         -- MGIMT Admin
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Dr. Rajesh Verma', 'admin@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_admin, i_mgimt);
 
-        -- MGIMT Faculty (CSE, IT, CE, ME, EE)
+        -- MGIMT Faculty (including Mr. Santosh Chaudhary from MGIMT printed timetable!)
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Prof. Ananya Tiwari', 'faculty@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
-        VALUES (i_mgimt, u_tmp, d_cse, 'MGIMT-CSE-101', 'HOD & Associate Professor (CSE)') RETURNING id INTO fac_1;
+        VALUES (i_mgimt, u_tmp, d_aiml, 'MGIMT-FAC-101', 'HOD (CSE / AI&ML)') RETURNING id INTO fac_ananya;
+
+        INSERT INTO users (institution_id, name, email, password_hash, status)
+        VALUES (i_mgimt, 'Mr. Santosh Chaudhary', 'santosh.c@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
+        INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
+        VALUES (i_mgimt, u_tmp, d_cse, 'MGIMT-FAC-102', 'Senior Faculty (PM & IoT)') RETURNING id INTO fac_santosh;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Prof. Vivek Srivastava', 'vivek.it@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
-        VALUES (i_mgimt, u_tmp, d_it, 'MGIMT-IT-102', 'Assistant Professor (IT)') RETURNING id INTO fac_2;
+        VALUES (i_mgimt, u_tmp, d_poly_cs, 'MGIMT-FAC-103', 'Lecturer (Polytechnic CS)') RETURNING id INTO fac_vivek;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Er. Alok Dwivedi', 'alok.ce@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
-        VALUES (i_mgimt, u_tmp, d_ce, 'MGIMT-CE-103', 'Associate Professor (Civil)') RETURNING id INTO fac_3;
+        VALUES (i_mgimt, u_tmp, d_ce, 'MGIMT-FAC-104', 'Associate Professor (Civil)') RETURNING id INTO fac_alok;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Prof. Manoj Bajpai', 'manoj.me@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
-        VALUES (i_mgimt, u_tmp, d_me, 'MGIMT-ME-104', 'Professor (Mechanical)') RETURNING id INTO fac_4;
+        VALUES (i_mgimt, u_tmp, d_me, 'MGIMT-FAC-105', 'Professor (Mechanical)') RETURNING id INTO fac_manoj;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Prof. Neha Saxena', 'neha.ee@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
-        VALUES (i_mgimt, u_tmp, d_ee, 'MGIMT-EE-105', 'Assistant Professor (Electrical)') RETURNING id INTO fac_5;
-
-        -- MGIMT Students across CSE, IT, CE, ME, EE, ECE, AIML, MBA
-        INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Aarav Mishra', 'student@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
-        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU24649001') RETURNING id INTO stu_1;
+        VALUES (i_mgimt, u_tmp, d_ee, 'MGIMT-FAC-106', 'Assistant Professor (Electrical)') RETURNING id INTO fac_neha;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Priya Tripathi', 'priya.cse@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
-        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU24649002') RETURNING id INTO stu_2;
+        VALUES (i_mgimt, 'Dr. Kavita Joshi', 'kavita.pharma@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
+        INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
+        VALUES (i_mgimt, u_tmp, d_bph_phm, 'MGIMT-FAC-107', 'HOD Pharmacy (B.Pharma & D.Pharma)') RETURNING id INTO fac_pharma;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Shivangi Maurya', 'shivangi.cse@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Dr. Sunita Sharma', 'sunita.nur@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, i_mgimt);
+        INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
+        VALUES (i_mgimt, u_tmp, d_nur_med, 'MGIMT-FAC-108', 'Principal Nursing & B.Ed') RETURNING id INTO fac_nursing;
+
+        -- MGIMT Students across ALL 7 Programs (B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma, Nursing)
+        INSERT INTO users (institution_id, name, email, password_hash, status)
+        VALUES (i_mgimt, 'Shivangi Maurya', 'student@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU24649003') RETURNING id INTO stu_3;
+        VALUES (i_mgimt, u_tmp, d_aiml, 'AKTU23649001') RETURNING id INTO stu_1;
+
+        INSERT INTO users (institution_id, name, email, password_hash, status)
+        VALUES (i_mgimt, 'Aarav Mishra', 'aarav.cse@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
+        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU23649002') RETURNING id INTO stu_2;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Rohan Awasthi', 'rohan.it@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_it, 'AKTU24649004') RETURNING id INTO stu_4;
-
-        INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Ankit Yadav', 'ankit.it@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
-        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_it, 'AKTU24649005') RETURNING id INTO stu_5;
+        VALUES (i_mgimt, u_tmp, d_it, 'AKTU23649003') RETURNING id INTO stu_3;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Harshita Verma', 'harshita.ce@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ce, 'AKTU24649006') RETURNING id INTO stu_6;
+        VALUES (i_mgimt, u_tmp, d_ce, 'AKTU23649004') RETURNING id INTO stu_4;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Utkarsh Singh', 'utkarsh.me@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_me, 'AKTU24649007') RETURNING id INTO stu_7;
+        VALUES (i_mgimt, u_tmp, d_me, 'AKTU23649005') RETURNING id INTO stu_5;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Nikhil Dubey', 'nikhil.ee@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ee, 'AKTU24649008') RETURNING id INTO stu_8;
+        VALUES (i_mgimt, u_tmp, d_ee, 'AKTU23649006') RETURNING id INTO stu_6;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Sneha Shukla', 'sneha.ece@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Saurabh Yadav', 'saurabh.poly@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ece, 'AKTU24649009') RETURNING id INTO stu_9;
+        VALUES (i_mgimt, u_tmp, d_poly_cs, 'BTE2288007') RETURNING id INTO stu_7;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Karan Bajpai', 'karan.mba@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Priya Tripathi', 'priya.bed@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_mba, 'AKTU24649010') RETURNING id INTO stu_10;
+        VALUES (i_mgimt, u_tmp, d_bed_sci, 'MGIMT25BED008') RETURNING id INTO stu_8;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Aditi Gupta', 'aditi.aiml@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Karan Bajpai', 'karan.bcom@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_aiml, 'AKTU24649011');
+        VALUES (i_mgimt, u_tmp, d_bcom_acc, 'MGIMT25BCOM009') RETURNING id INTO stu_9;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Devansh Chauhan', 'devansh.ds@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Anjali Gupta', 'anjali.dph@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ds, 'AKTU24649012');
+        VALUES (i_mgimt, u_tmp, d_dph_phm, 'MGIMT25DPH010') RETURNING id INTO stu_10;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Muskan Tiwari', 'muskan.mca@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Divya Chauhan', 'divya.bph@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_mca, 'AKTU24649013');
+        VALUES (i_mgimt, u_tmp, d_bph_phm, 'AKTU25BPH011') RETURNING id INTO stu_11;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Yash Rastogi', 'yash.bca@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
+        VALUES (i_mgimt, 'Sneha Shukla', 'sneha.nur@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
         INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_bca, 'MGIMT24BCA014');
+        VALUES (i_mgimt, u_tmp, d_nur_med, 'MGIMT25NUR012') RETURNING id INTO stu_12;
 
-        INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Shruti Pandey', 'shruti.bba@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
-        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_bba, 'MGIMT24BBA015');
-
-        INSERT INTO users (institution_id, name, email, password_hash, status)
-        VALUES (i_mgimt, 'Saurabh Maurya', 'saurabh.poly@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
-        INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_poly, 'BTE2288016');
-
-        -- Attendance Sessions & Records (MGIMT only)
+        -- Attendance Sessions & Records
         INSERT INTO attendance_sessions (institution_id, faculty_id, subject_id, section_id, session_date, topic)
-        VALUES (i_mgimt, fac_1, sub_cloud, sec_cse_a, CURRENT_DATE - 3, 'AWS VPC & Multi-Tenant Architecture') RETURNING id INTO att_s1;
+        VALUES (i_mgimt, fac_santosh, sub_pm, sec_btech4, CURRENT_DATE - 2, 'Project Lifecycle & Risk Management') RETURNING id INTO att_s1;
         INSERT INTO attendance_sessions (institution_id, faculty_id, subject_id, section_id, session_date, topic)
-        VALUES (i_mgimt, fac_1, sub_dbms, sec_cse_a, CURRENT_DATE - 2, 'PostgreSQL Row-Level Security (RLS)') RETURNING id INTO att_s2;
-        INSERT INTO attendance_sessions (institution_id, faculty_id, subject_id, section_id, session_date, topic)
-        VALUES (i_mgimt, fac_1, sub_os, sec_cse_b, CURRENT_DATE - 1, 'Docker Containers & Linux Namespaces') RETURNING id INTO att_s3;
+        VALUES (i_mgimt, fac_ananya, sub_ai_dl, sec_btech4, CURRENT_DATE - 1, 'Neural Networks & Deep Learning') RETURNING id INTO att_s2;
 
         INSERT INTO attendance_records (institution_id, attendance_session_id, student_id, status) VALUES
             (i_mgimt, att_s1, stu_1, 'present'), (i_mgimt, att_s1, stu_2, 'present'), (i_mgimt, att_s1, stu_3, 'present'),
             (i_mgimt, att_s1, stu_4, 'present'), (i_mgimt, att_s1, stu_5, 'absent'),  (i_mgimt, att_s1, stu_6, 'present'),
-            (i_mgimt, att_s1, stu_7, 'present'), (i_mgimt, att_s1, stu_8, 'present'), (i_mgimt, att_s1, stu_9, 'absent'),
-            (i_mgimt, att_s1, stu_10, 'present'),
-            (i_mgimt, att_s2, stu_1, 'present'), (i_mgimt, att_s2, stu_2, 'present'), (i_mgimt, att_s2, stu_3, 'present'),
-            (i_mgimt, att_s2, stu_4, 'absent'),  (i_mgimt, att_s2, stu_5, 'present'), (i_mgimt, att_s2, stu_6, 'present'),
-            (i_mgimt, att_s2, stu_7, 'absent'),  (i_mgimt, att_s2, stu_8, 'present'), (i_mgimt, att_s2, stu_9, 'present'),
-            (i_mgimt, att_s2, stu_10, 'present'),
-            (i_mgimt, att_s3, stu_1, 'present'), (i_mgimt, att_s3, stu_2, 'present'), (i_mgimt, att_s3, stu_3, 'present'),
-            (i_mgimt, att_s3, stu_4, 'present'), (i_mgimt, att_s3, stu_5, 'absent'),  (i_mgimt, att_s3, stu_6, 'present'),
-            (i_mgimt, att_s3, stu_7, 'present'), (i_mgimt, att_s3, stu_8, 'absent'),  (i_mgimt, att_s3, stu_9, 'present'),
-            (i_mgimt, att_s3, stu_10, 'present');
+            (i_mgimt, att_s1, stu_7, 'present'), (i_mgimt, att_s1, stu_8, 'present'), (i_mgimt, att_s1, stu_9, 'present'),
+            (i_mgimt, att_s1, stu_10, 'present'),(i_mgimt, att_s1, stu_11, 'present'),(i_mgimt, att_s1, stu_12, 'present'),
+            (i_mgimt, att_s2, stu_1, 'present'), (i_mgimt, att_s2, stu_2, 'present'), (i_mgimt, att_s2, stu_3, 'absent'),
+            (i_mgimt, att_s2, stu_4, 'present'), (i_mgimt, att_s2, stu_5, 'present'), (i_mgimt, att_s2, stu_6, 'absent'),
+            (i_mgimt, att_s2, stu_7, 'present'), (i_mgimt, att_s2, stu_8, 'present'), (i_mgimt, att_s2, stu_9, 'present'),
+            (i_mgimt, att_s2, stu_10, 'present'),(i_mgimt, att_s2, stu_11, 'present'),(i_mgimt, att_s2, stu_12, 'present');
 
-        -- Exams & Results
+        -- Exact MGIMT B.Tech 4th Year (CSE / AI&ML) Printed Timetable (Mon-Sat, Periods I-V)
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from)
+        VALUES (i_mgimt, sess_id, sec_btech4, DATE '2026-07-15') RETURNING id INTO tt_btech;
+
+        FOR day_i IN 1..6 LOOP
+            -- Period I (9:05-10:05): PM BOE070 (Mr. Santosh Chaudhary)
+            INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number)
+            VALUES (i_mgimt, tt_btech, day_i, '09:05', '10:05', sub_pm, fac_santosh, 'B.Tech Block-1');
+            -- Period II (10:05-11:05): AI BCS701 / DL BAI701
+            INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number)
+            VALUES (i_mgimt, tt_btech, day_i, '10:05', '11:05', sub_ai_dl, fac_ananya, 'B.Tech Block-1');
+            -- Period III (11:05-12:05): IoT BCS070
+            INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number)
+            VALUES (i_mgimt, tt_btech, day_i, '11:05', '12:05', sub_iot, fac_santosh, 'B.Tech Block-1');
+            -- Period V (01:00-02:00): Project I BCS753
+            INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number)
+            VALUES (i_mgimt, tt_btech, day_i, '13:00', '14:00', sub_proj1, fac_ananya, 'AI&ML Project Lab');
+        END LOOP;
+
+        -- Period IV (12:05-1:00) exact daily schedule from MGIMT timetable
+        INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number) VALUES
+            (i_mgimt, tt_btech, 1, '12:05', '13:00', sub_pdp, fac_ananya, 'Seminar Room'),
+            (i_mgimt, tt_btech, 2, '12:05', '13:00', sub_pdp, fac_ananya, 'Seminar Room'),
+            (i_mgimt, tt_btech, 3, '12:05', '13:00', sub_startup, fac_santosh, 'E-Cell Hall'),
+            (i_mgimt, tt_btech, 4, '12:05', '13:00', sub_startup, fac_santosh, 'E-Cell Hall'),
+            (i_mgimt, tt_btech, 5, '12:05', '13:00', sub_mini, fac_ananya, 'AI&ML Lab'),
+            (i_mgimt, tt_btech, 6, '12:05', '13:00', sub_lab_ai, fac_ananya, 'AI/DL Lab');
+
+        -- Separate Timetables for Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma, Nursing
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_poly3, DATE '2026-07-15') RETURNING id INTO tt_poly;
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_bed1, DATE '2026-07-15') RETURNING id INTO tt_bed;
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_bcom1, DATE '2026-07-15') RETURNING id INTO tt_bcom;
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_dph1, DATE '2026-07-15') RETURNING id INTO tt_dph;
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_bph1, DATE '2026-07-15') RETURNING id INTO tt_bph;
+        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from) VALUES (i_mgimt, sess_id, sec_nur1, DATE '2026-07-15') RETURNING id INTO tt_nur;
+
+        FOR day_i IN 1..6 LOOP
+            INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number) VALUES
+                (i_mgimt, tt_poly, day_i, '09:05', '10:05', sub_poly_os, fac_vivek, 'Poly-CS-1'),
+                (i_mgimt, tt_poly, day_i, '10:05', '11:05', sub_poly_db, fac_vivek, 'Poly-Lab'),
+                (i_mgimt, tt_bed,  day_i, '09:05', '10:05', sub_bed_ped, fac_nursing, 'B.Ed-Room-2'),
+                (i_mgimt, tt_bcom, day_i, '09:05', '10:05', sub_bcom_acc, fac_santosh, 'Mgmt-102'),
+                (i_mgimt, tt_dph,  day_i, '09:05', '10:05', sub_dph_phm, fac_pharma, 'Pharma-Lab-1'),
+                (i_mgimt, tt_bph,  day_i, '10:05', '11:05', sub_bph_col, fac_pharma, 'Pharma-Hall'),
+                (i_mgimt, tt_nur,  day_i, '09:05', '10:05', sub_nur_med, fac_nursing, 'Nursing-Ward-1');
+        END LOOP;
+
+        -- Exams, Results, Assignments, Fees, Notifications & Allocations
         INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
-        VALUES (i_mgimt, sess_id, 'AKTU PUT Mid-Semester Exam 2026', 'internal', CURRENT_DATE - 12, CURRENT_DATE - 6, TRUE)
+        VALUES (i_mgimt, sess_id, 'AKTU PUT Mid-Semester Exam 2026', 'internal', CURRENT_DATE - 10, CURRENT_DATE - 4, TRUE)
         RETURNING id INTO exam_mid;
-        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
-        VALUES (i_mgimt, sess_id, 'BTE Diploma Sessional Exam (Code 2288)', 'sessional', CURRENT_DATE + 5, CURRENT_DATE + 10, FALSE)
-        RETURNING id INTO exam_bte;
 
         INSERT INTO exam_results (institution_id, exam_id, student_id, subject_id, marks_obtained, max_marks, grade) VALUES
-            (i_mgimt, exam_mid, stu_1, sub_cloud, 46, 50, 'A+'),
-            (i_mgimt, exam_mid, stu_1, sub_dbms, 44, 50, 'A+'),
-            (i_mgimt, exam_mid, stu_1, sub_os, 42, 50, 'A'),
-            (i_mgimt, exam_mid, stu_2, sub_cloud, 45, 50, 'A+'),
-            (i_mgimt, exam_mid, stu_3, sub_cloud, 48, 50, 'O');
+            (i_mgimt, exam_mid, stu_1, sub_pm, 47, 50, 'A+'),
+            (i_mgimt, exam_mid, stu_1, sub_ai_dl, 48, 50, 'O'),
+            (i_mgimt, exam_mid, stu_1, sub_iot, 45, 50, 'A+'),
+            (i_mgimt, exam_mid, stu_2, sub_ai_dl, 44, 50, 'A+');
 
-        -- Assignments
         INSERT INTO assignments (institution_id, faculty_id, subject_id, section_id, title, description, due_at) VALUES
-            (i_mgimt, fac_1, sub_cloud, sec_cse_a, 'Terraform AWS VPC Lab', 'Provision 2-tier VPC in ap-south-1 with ALB and RDS security groups.', NOW() + INTERVAL '5 days'),
-            (i_mgimt, fac_1, sub_dbms, sec_cse_a, 'PostgreSQL RLS Isolation Lab', 'Demonstrate tenant_isolation_policy blocking cross-college queries.', NOW() + INTERVAL '8 days'),
-            (i_mgimt, fac_2, sub_web, sec_it_a, 'React Multi-Tenant Portal', 'Build responsive role-based dashboard for AKTU colleges.', NOW() + INTERVAL '10 days');
+            (i_mgimt, fac_ananya, sub_ai_dl, sec_btech4, 'Deep Learning CNN Model Lab', 'Train & evaluate image classifier for BCS751/BAI751.', NOW() + INTERVAL '5 days'),
+            (i_mgimt, fac_santosh, sub_pm, sec_btech4, 'Project Management WBS Report', 'Prepare Work Breakdown Structure & PERT chart for BOE070.', NOW() + INTERVAL '7 days');
 
-        -- Full Weekly Timetable
-        INSERT INTO timetables (institution_id, academic_session_id, section_id, effective_from)
-        VALUES (i_mgimt, sess_id, sec_cse_a, CURRENT_DATE - 30)
-        RETURNING id INTO tt_id;
-
-        INSERT INTO timetable_entries (institution_id, timetable_id, day_of_week, start_time, end_time, subject_id, faculty_id, room_number) VALUES
-            (i_mgimt, tt_id, 1, '09:30', '10:30', sub_cloud, fac_1, 'MGIMT-CS-301'),
-            (i_mgimt, tt_id, 1, '10:30', '11:30', sub_dbms, fac_1, 'MGIMT-CS-301'),
-            (i_mgimt, tt_id, 2, '09:30', '10:30', sub_os, fac_2, 'MGIMT-LAB-2'),
-            (i_mgimt, tt_id, 3, '11:45', '12:45', sub_web, fac_2, 'MGIMT-IT-201'),
-            (i_mgimt, tt_id, 4, '09:30', '10:30', sub_struct, fac_3, 'MGIMT-CE-102'),
-            (i_mgimt, tt_id, 5, '10:30', '11:30', sub_thermo, fac_4, 'MGIMT-ME-105'),
-            (i_mgimt, tt_id, 6, '11:45', '12:45', sub_power, fac_5, 'MGIMT-EE-108');
-
-        -- Fees
         INSERT INTO fee_structures (institution_id, course_id, academic_session_id, title, amount, due_date)
-        VALUES (i_mgimt, c_cse, sess_id, 'AKTU Sem 5 Tuition & Lab Fee', 48500.00, CURRENT_DATE + 15)
-        RETURNING id INTO fs_btech;
+        VALUES (i_mgimt, c_aiml, sess_id, 'B.Tech Annual Tuition & Lab Fee', 62000.00, CURRENT_DATE + 15) RETURNING id INTO fs_btech;
+        INSERT INTO fee_structures (institution_id, course_id, academic_session_id, title, amount, due_date)
+        VALUES (i_mgimt, c_dph, sess_id, 'D.Pharma Annual Fee', 45000.00, CURRENT_DATE + 15) RETURNING id INTO fs_dph;
+        INSERT INTO fee_structures (institution_id, course_id, academic_session_id, title, amount, due_date)
+        VALUES (i_mgimt, c_nur, sess_id, 'B.Sc Nursing Clinical & Tuition Fee', 58000.00, CURRENT_DATE + 15) RETURNING id INTO fs_nur;
 
         INSERT INTO student_fees (institution_id, student_id, fee_structure_id, amount_due, amount_paid, status) VALUES
-            (i_mgimt, stu_1, fs_btech, 48500.00, 48500.00, 'paid'),
-            (i_mgimt, stu_2, fs_btech, 48500.00, 48500.00, 'paid'),
-            (i_mgimt, stu_3, fs_btech, 48500.00, 35000.00, 'partial'),
-            (i_mgimt, stu_4, fs_btech, 48500.00, 25000.00, 'partial'),
-            (i_mgimt, stu_5, fs_btech, 48500.00, 0.00, 'pending');
+            (i_mgimt, stu_1, fs_btech, 62000.00, 62000.00, 'paid'),
+            (i_mgimt, stu_2, fs_btech, 62000.00, 40000.00, 'partial'),
+            (i_mgimt, stu_10, fs_dph, 45000.00, 45000.00, 'paid'),
+            (i_mgimt, stu_12, fs_nur, 58000.00, 30000.00, 'partial');
 
-        -- Notifications
-        INSERT INTO notifications (institution_id, title, message) VALUES
-            (i_mgimt, 'AKTU Odd Sem Exam Form (Code 649)', 'All B.Tech (CSE, IT, CE, ME, EE) and MBA students at MGIMT Lucknow must verify AKTU exam forms before Friday.'),
-            (i_mgimt, 'BTE Diploma Practical Schedule (Code 2288)', 'Polytechnic practical viva schedule has been released by BTE Department.'),
-            (i_mgimt, 'AWS & DevOps Campus Workshop', 'Hands-on Docker, Terraform & CI/CD workshop in Seminar Hall B this Saturday at 10:00 AM.');
-
-        -- Faculty Subject Allocations & Student Enrollments
         INSERT INTO faculty_subjects (institution_id, faculty_id, subject_id, section_id, academic_session_id) VALUES
-            (i_mgimt, fac_1, sub_cloud, sec_cse_a, sess_id),
-            (i_mgimt, fac_1, sub_dbms, sec_cse_a, sess_id),
-            (i_mgimt, fac_2, sub_web, sec_it_a, sess_id),
-            (i_mgimt, fac_3, sub_struct, sec_ce_a, sess_id),
-            (i_mgimt, fac_4, sub_thermo, sec_me_a, sess_id),
-            (i_mgimt, fac_5, sub_power, sec_ee_a, sess_id);
+            (i_mgimt, fac_santosh, sub_pm, sec_btech4, sess_id),
+            (i_mgimt, fac_santosh, sub_iot, sec_btech4, sess_id),
+            (i_mgimt, fac_ananya, sub_ai_dl, sec_btech4, sess_id),
+            (i_mgimt, fac_ananya, sub_proj1, sec_btech4, sess_id),
+            (i_mgimt, fac_vivek, sub_poly_os, sec_poly3, sess_id),
+            (i_mgimt, fac_pharma, sub_dph_phm, sec_dph1, sess_id),
+            (i_mgimt, fac_nursing, sub_nur_med, sec_nur1, sess_id);
 
-        INSERT INTO student_enrollments (institution_id, student_id, academic_session_id, class_id, section_id) VALUES
-            (i_mgimt, stu_1, sess_id, cls_cse5, sec_cse_a),
-            (i_mgimt, stu_2, sess_id, cls_cse5, sec_cse_a),
-            (i_mgimt, stu_3, sess_id, cls_cse5, sec_cse_b),
-            (i_mgimt, stu_4, sess_id, cls_it5, sec_it_a),
-            (i_mgimt, stu_6, sess_id, cls_ce5, sec_ce_a),
-            (i_mgimt, stu_7, sess_id, cls_me5, sec_me_a),
-            (i_mgimt, stu_8, sess_id, cls_ee5, sec_ee_a);
-
-        -- Sample Submission & Audit Logs
-        INSERT INTO submissions (institution_id, assignment_id, student_id, remarks, score)
-        SELECT i_mgimt, a.id, stu_2, 'Completed Terraform VPC & ALB setup in ap-south-1', 19
-        FROM assignments a WHERE a.institution_id = i_mgimt AND a.title = 'Terraform AWS VPC Lab' LIMIT 1;
+        INSERT INTO notifications (institution_id, title, message) VALUES
+            (i_mgimt, 'MGIMT Banthara-Lucknow Class Timetable Published', 'Updated Time Table (W.E.F. 15/07/2026) is now live for B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma & Nursing.'),
+            (i_mgimt, 'AKTU & BTE Exam Form Notice (649 / 2288)', 'Students are advised to verify their enrollment & digital ID card details in the portal.');
 
         INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, metadata) VALUES
-            (i_mgimt, u_sa, 'institution.approved', 'institution', '{"slug":"mgimt","aktuCode":"649"}'::jsonb),
-            (i_mgimt, u_sa, 'subscription.activated', 'subscription', '{"plan":"growth"}'::jsonb);
+            (i_mgimt, u_sa, 'institution.approved', 'institution', '{"slug":"mgimt","aktuCode":"649","bteCode":"2288"}'::jsonb);
     END IF;
 
-    -- Sibling AKTU Lucknow Colleges (strictly isolated via PostgreSQL RLS)
+    -- Sibling AKTU Lucknow Colleges
     extra_insts := ARRAY[i_iet, i_bbditm, i_srmcem, i_biet];
     FOREACH tmp_inst IN ARRAY extra_insts LOOP
         IF NOT EXISTS (SELECT 1 FROM students WHERE institution_id = tmp_inst) THEN
-            INSERT INTO departments (institution_id, name, code) VALUES
-                (tmp_inst, 'Computer Science & Engineering', 'CSE'),
-                (tmp_inst, 'Information Technology', 'IT'),
-                (tmp_inst, 'Civil Engineering', 'CE'),
-                (tmp_inst, 'Mechanical Engineering', 'ME'),
-                (tmp_inst, 'Electrical Engineering', 'EE');
-
+            INSERT INTO departments (institution_id, program_name, name, code) VALUES
+                (tmp_inst, 'B.Tech', 'Computer Science & Engineering', 'CSE'),
+                (tmp_inst, 'B.Tech', 'Information Technology', 'IT');
             INSERT INTO users (institution_id, name, email, password_hash, status)
             VALUES (tmp_inst, 'Campus Admin', 'admin@campus.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
             INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_admin, tmp_inst);
-
             FOR i_idx IN 1..4 LOOP
                 INSERT INTO users (institution_id, name, email, password_hash, status)
                 VALUES (tmp_inst, 'Student ' || i_idx, 'stu' || i_idx || '@campus.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
@@ -518,7 +489,6 @@ BEGIN
                 INSERT INTO students (institution_id, user_id, enrollment_number)
                 VALUES (tmp_inst, u_tmp, 'AKTU-' || left(tmp_inst::text, 4) || '-' || i_idx);
             END LOOP;
-
             INSERT INTO users (institution_id, name, email, password_hash, status)
             VALUES (tmp_inst, 'Senior Faculty', 'faculty@campus.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
             INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_faculty, tmp_inst);
