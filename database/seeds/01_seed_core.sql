@@ -98,7 +98,7 @@ DECLARE
     stu_7 UUID; stu_8 UUID; stu_9 UUID; stu_10 UUID; stu_11 UUID; stu_12 UUID;
 
     att_s1 UUID; att_s2 UUID;
-    exam_mid UUID;
+    exam_s1 UUID; exam_s2 UUID; exam_s3 UUID; exam_s4 UUID; exam_s5 UUID; exam_s6 UUID; exam_mid UUID;
     fs_btech UUID; fs_dph UUID; fs_nur UUID;
     tt_btech UUID; tt_poly UUID; tt_bed UUID; tt_bcom UUID; tt_dph UUID; tt_bph UUID; tt_nur UUID;
     day_i INTEGER;
@@ -291,48 +291,48 @@ BEGIN
         INSERT INTO faculty (institution_id, user_id, department_id, employee_code, designation)
         VALUES (i_mgimt, u_tmp, d_nur_med, 'MGIMT-FAC-108', 'Principal Nursing & B.Ed') RETURNING id INTO fac_nursing;
 
-        -- MGIMT Students across ALL 7 Programs (B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma, Nursing)
+        -- MGIMT Students across ALL 7 Programs (with real Admission Dates for Passout Batch)
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Shivangi Maurya', 'student@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_aiml, 'AKTU23649001') RETURNING id INTO stu_1;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_aiml, 'AKTU23649001', DATE '2023-08-14') RETURNING id INTO stu_1;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Aarav Mishra', 'aarav.cse@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU23649002') RETURNING id INTO stu_2;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_cse, 'AKTU23649002', DATE '2023-08-14') RETURNING id INTO stu_2;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Rohan Awasthi', 'rohan.it@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_it, 'AKTU23649003') RETURNING id INTO stu_3;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_it, 'AKTU23649003', DATE '2023-08-14') RETURNING id INTO stu_3;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Harshita Verma', 'harshita.ce@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ce, 'AKTU23649004') RETURNING id INTO stu_4;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_ce, 'AKTU23649004', DATE '2023-08-14') RETURNING id INTO stu_4;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Utkarsh Singh', 'utkarsh.me@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_me, 'AKTU23649005') RETURNING id INTO stu_5;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_me, 'AKTU23649005', DATE '2023-08-14') RETURNING id INTO stu_5;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Nikhil Dubey', 'nikhil.ee@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_ee, 'AKTU23649006') RETURNING id INTO stu_6;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_ee, 'AKTU23649006', DATE '2023-08-14') RETURNING id INTO stu_6;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Saurabh Yadav', 'saurabh.poly@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
         INSERT INTO user_roles (user_id, role_id, institution_id) VALUES (u_tmp, r_student, i_mgimt);
-        INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-        VALUES (i_mgimt, u_tmp, d_poly_cs, 'BTE2288007') RETURNING id INTO stu_7;
+        INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+        VALUES (i_mgimt, u_tmp, d_poly_cs, 'BTE2288007', DATE '2024-08-10') RETURNING id INTO stu_7;
 
         INSERT INTO users (institution_id, name, email, password_hash, status)
         VALUES (i_mgimt, 'Priya Tripathi', 'priya.bed@mgimt.edu.in', pwd_hash, 'active') RETURNING id INTO u_tmp;
@@ -427,15 +427,40 @@ BEGIN
                 (i_mgimt, tt_nur,  day_i, '09:05', '10:05', sub_nur_med, fac_nursing, 'Nursing-Ward-1');
         END LOOP;
 
-        -- Exams, Results, Assignments, Fees, Notifications & Allocations
+        -- Semester-Wise AKTU University Exams (Sem 1 to Sem 7) + Results
         INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
-        VALUES (i_mgimt, sess_id, 'AKTU PUT Mid-Semester Exam 2026', 'internal', CURRENT_DATE - 10, CURRENT_DATE - 4, TRUE)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 1 University Exam', 'semester', DATE '2023-12-18', DATE '2024-01-05', TRUE) RETURNING id INTO exam_s1;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 2 University Exam', 'semester', DATE '2024-05-20', DATE '2024-06-10', TRUE) RETURNING id INTO exam_s2;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 3 University Exam', 'semester', DATE '2024-12-16', DATE '2025-01-04', TRUE) RETURNING id INTO exam_s3;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 4 University Exam', 'semester', DATE '2025-05-19', DATE '2025-06-08', TRUE) RETURNING id INTO exam_s4;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 5 University Exam', 'semester', DATE '2025-12-15', DATE '2026-01-03', TRUE) RETURNING id INTO exam_s5;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 6 University Exam', 'semester', DATE '2026-05-18', DATE '2026-06-06', TRUE) RETURNING id INTO exam_s6;
+        INSERT INTO exams (institution_id, academic_session_id, name, exam_type, start_date, end_date, is_published)
+        VALUES (i_mgimt, sess_id, 'AKTU Semester 7 PUT / Internal Exam', 'internal', CURRENT_DATE - 10, CURRENT_DATE - 4, TRUE)
         RETURNING id INTO exam_mid;
 
         INSERT INTO exam_results (institution_id, exam_id, student_id, subject_id, marks_obtained, max_marks, grade) VALUES
+            (i_mgimt, exam_s1, stu_1, sub_pm, 82, 100, 'A'),
+            (i_mgimt, exam_s1, stu_1, sub_iot, 86, 100, 'A+'),
+            (i_mgimt, exam_s2, stu_1, sub_ai_dl, 88, 100, 'A+'),
+            (i_mgimt, exam_s2, stu_1, sub_poly_os, 84, 100, 'A'),
+            (i_mgimt, exam_s3, stu_1, sub_poly_db, 89, 100, 'A+'),
+            (i_mgimt, exam_s3, stu_1, sub_proj1, 91, 100, 'O'),
+            (i_mgimt, exam_s4, stu_1, sub_ai_dl, 87, 100, 'A+'),
+            (i_mgimt, exam_s4, stu_1, sub_iot, 85, 100, 'A+'),
+            (i_mgimt, exam_s5, stu_1, sub_pm, 90, 100, 'O'),
+            (i_mgimt, exam_s5, stu_1, sub_startup, 88, 100, 'A+'),
+            (i_mgimt, exam_s6, stu_1, sub_ai_dl, 92, 100, 'O'),
+            (i_mgimt, exam_s6, stu_1, sub_mini, 94, 100, 'O'),
             (i_mgimt, exam_mid, stu_1, sub_pm, 47, 50, 'A+'),
             (i_mgimt, exam_mid, stu_1, sub_ai_dl, 48, 50, 'O'),
             (i_mgimt, exam_mid, stu_1, sub_iot, 45, 50, 'A+'),
+            (i_mgimt, exam_s6, stu_2, sub_ai_dl, 85, 100, 'A+'),
             (i_mgimt, exam_mid, stu_2, sub_ai_dl, 44, 50, 'A+');
 
         INSERT INTO assignments (institution_id, faculty_id, subject_id, section_id, title, description, due_at) VALUES
@@ -465,8 +490,10 @@ BEGIN
             (i_mgimt, fac_nursing, sub_nur_med, sec_nur1, sess_id);
 
         INSERT INTO notifications (institution_id, title, message) VALUES
-            (i_mgimt, 'MGIMT Banthara-Lucknow Class Timetable Published', 'Updated Time Table (W.E.F. 15/07/2026) is now live for B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma & Nursing.'),
-            (i_mgimt, 'AKTU & BTE Exam Form Notice (649 / 2288)', 'Students are advised to verify their enrollment & digital ID card details in the portal.');
+            (i_mgimt, '[AKTU Circular] Odd Semester Exam Form & Carry Over Schedule (2026-27)', 'Dr. APJ AKTU Lucknow has released examination form filling dates for B.Tech, B.Pharma, MBA, and MCA. Verify subjects on erp.aktu.ac.in before deadline.'),
+            (i_mgimt, '[AKTU Circular] OneView Result & SGPA/CGPA Update', 'Even & Odd semester OneView results are live. Enter your AKTU Roll Number in Exam Results -> OneView Lookup to view semester-wise SGPA.'),
+            (i_mgimt, '[BTEUP Notice] Polytechnic Practical & Sessional Schedule (Code 2288)', 'BTEUP Lucknow has announced practical viva and sessional marks upload window for Diploma Engineering.'),
+            (i_mgimt, '[MGIMT Campus] Banthara-Lucknow Class Timetable Published', 'Updated Time Table (W.E.F. 15/07/2026) is now live for B.Tech, Polytechnic, B.Ed, B.Com, D.Pharma, B.Pharma & Nursing.');
 
         INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, metadata) VALUES
             (i_mgimt, u_sa, 'institution.approved', 'institution', '{"slug":"mgimt","aktuCode":"649","bteCode":"2288"}'::jsonb);

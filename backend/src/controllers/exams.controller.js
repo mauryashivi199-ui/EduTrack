@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
   createExam,
+  getOneViewByRollNumber,
   listExamResults,
   listExams,
   publishExam,
@@ -49,4 +50,14 @@ export const getExamResults = asyncHandler(async (req, res) => {
     examId: req.query.examId || null,
   });
   res.status(200).json({ results });
+});
+
+export const getOneView = asyncHandler(async (req, res) => {
+  const report = await getOneViewByRollNumber({
+    tenantId: req.tenantId,
+    role: req.user.role,
+    userId: req.user.id,
+    rollNumber: req.query.rollNumber || null,
+  });
+  res.status(200).json(report);
 });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   getExamResults,
   getExams,
+  getOneView,
   patchExamPublish,
   postExam,
   postExamResults,
@@ -47,5 +48,6 @@ router.post('/', authorize('super_admin', 'institution_admin'), validate(createE
 router.patch('/:id/publish', authorize('super_admin', 'institution_admin'), validate(publishSchema), patchExamPublish);
 router.post('/:id/results', authorize('institution_admin', 'faculty'), validate(resultsSchema), postExamResults);
 router.get('/results', getExamResults);
+router.get('/oneview', getOneView);
 
 export default router;

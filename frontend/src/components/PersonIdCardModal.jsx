@@ -57,8 +57,11 @@ export default function PersonIdCardModal({ person, roleLabel = 'STUDENT', insti
               </div>
               {person.admission_date && (
                 <div>
-                  <dt>Admission Date</dt>
-                  <dd>{new Date(person.admission_date).toLocaleDateString()}</dd>
+                  <dt>Admission / Batch</dt>
+                  <dd>
+                    {new Date(person.admission_date).toLocaleDateString()}
+                    {person.expected_passout_year ? ` (Passout ${person.expected_passout_year})` : ''}
+                  </dd>
                 </div>
               )}
               {person.designation && (

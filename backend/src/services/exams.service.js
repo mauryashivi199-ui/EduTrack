@@ -86,8 +86,8 @@ export async function listExamResults({ tenantId, role, userId, examId = null })
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const res = await client.query(
-      `SELECT er.id, er.exam_id, e.name AS exam_name, er.student_id, st.enrollment_number,
-              u.name AS student_name, er.subject_id, sub.name AS subject_name,
+      `SELECT er.id, er.exam_id, e.name AS exam_name, e.exam_type, er.student_id, st.enrollment_number,
+              u.name AS student_name, er.subject_id, sub.name AS subject_name, sub.code AS subject_code,
               er.marks_obtained, er.max_marks, er.grade
        FROM exam_results er
        JOIN exams e ON e.id = er.exam_id
@@ -95,9 +95,94 @@ export async function listExamResults({ tenantId, role, userId, examId = null })
        JOIN users u ON u.id = st.user_id
        JOIN subjects sub ON sub.id = er.subject_id
        ${whereClause}
-       ORDER BY e.start_date DESC NULLS LAST, sub.name ASC`,
+       ORDER BY e.start_date ASC NULLS LAST, sub.code ASC`,
       params
     );
     return res.rows;
+  });
+}
+
+export async function getOneViewByRollNumber({ tenantId, role, userId, rollNumber }) {
+  return withTenantTransaction({ institutionId: tenantId, role }, async (client) => {
+    const stuQuery = rollNumber
+      ? `SELECT st.id, st.user_id, st.enrollment_number, st.admission_date, st.photo_url,
+                u.name, u.email, d.program_name, d.name AS department_name, d.code AS department_code,
+                COALESCE((SELECT c.duration_years FROM courses c WHERE c.department_id = d.id LIMIT 1), 4) AS duration_years
+         FROM students st
+         JOIN users u ON u.id = st.user_id
+         LEFT JOIN departments d ON d.id = st.department_id
+         WHERE LOWER(st.enrollment_number) = LOWER($1)`
+      : `SELECT st.id, st.user_id, st.enrollment_number, st.admission_date, st.photo_url,
+                u.name, u.email, d.program_name, d.name AS department_name, d.code AS department_code,
+                COALESCE((SELECT c.duration_years FROM courses c WHERE c.department_id = d.id LIMIT 1), 4) AS duration_years
+         FROM students st
+         JOIN users u ON u.id = st.user_id
+         LEFT JOIN departments d ON d.id = st.department_id
+         WHERE st.user_id = $1`;
+
+    const stuRes = await client.query(stuQuery, [rollNumber || userId]);
+    if (stuRes.rowCount === 0) {
+      throw new AppError(404, 'No student found with that Roll / Enrollment Number');
+    }
+    const student = stuRes.rows[0];
+    if (role === 'student' && student.user_id !== userId) {
+      throw new AppError(403, 'Students can only view their own OneView result record');
+    }
+
+    const resQuery = await client.query(
+      `SELECT e.id AS exam_id, e.name AS exam_name, e.exam_type, e.start_date,
+              sub.code AS subject_code, sub.name AS subject_name, sub.credits,
+              er.marks_obtained, er.max_marks, er.grade
+       FROM exam_results er
+       JOIN exams e ON e.id = er.exam_id
+       JOIN subjects sub ON sub.id = er.subject_id
+       WHERE er.student_id = $1 AND e.is_published = TRUE
+       ORDER BY e.start_date ASC NULLS LAST, sub.code ASC`,
+      [student.id]
+    );
+
+    const grouped = new Map();
+    for (const row of resQuery.rows) {
+      if (!grouped.has(row.exam_id)) {
+        grouped.set(row.exam_id, {
+          examId: row.exam_id,
+          examName: row.exam_name,
+          examType: row.exam_type,
+          subjects: [],
+          totalObtained: 0,
+          totalMax: 0,
+        });
+      }
+      const sem = grouped.get(row.exam_id);
+      sem.subjects.push(row);
+      sem.totalObtained += Number(row.marks_obtained);
+      sem.totalMax += Number(row.max_marks);
+    }
+
+    const semesters = Array.from(grouped.values()).map((sem) => {
+      const pct = sem.totalMax > 0 ? (sem.totalObtained / sem.totalMax) * 100 : 0;
+      const sgpa = Number((pct / 10).toFixed(2));
+      return {
+        ...sem,
+        percentage: Number(pct.toFixed(1)),
+        sgpa,
+        resultStatus: pct >= 40 ? 'PASS' : 'CARRY OVER',
+      };
+    });
+
+    const cgpa = semesters.length
+      ? Number((semesters.reduce((acc, s) => acc + s.sgpa, 0) / semesters.length).toFixed(2))
+      : 0;
+    const admYear = new Date(student.admission_date).getFullYear();
+
+    return {
+      student: {
+        ...student,
+        admission_year: admYear,
+        expected_passout_year: admYear + Number(student.duration_years || 4),
+      },
+      cgpa,
+      semesters,
+    };
   });
 }

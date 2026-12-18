@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap, LogOut, ShieldCheck, Sparkles } from 'lucide-react';
+import { GraduationCap, LogOut, MoreVertical, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_PERSONAS, getInstitutionMeta } from '../data/aktuInstitutions.js';
@@ -19,19 +19,28 @@ export default function DashboardLayout({
   const { user, logout, switchDemoPersona } = useAuth();
   const navigate = useNavigate();
   const [switchingId, setSwitchingId] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const meta = institutionSlug ? getInstitutionMeta(institutionSlug, institutionName) : null;
   const userAvatar = getAvatarDataUrl(user?.name || user?.email || 'User');
 
   const handleLogout = async () => {
+    setMobileMenuOpen(false);
     await logout();
     navigate('/login');
+  };
+
+  const handleSelectTab = (id) => {
+    onTabChange?.(id);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePersonaSwitch = async (personaId) => {
     setSwitchingId(personaId);
     try {
       const { route } = await switchDemoPersona(personaId);
+      setMobileMenuOpen(false);
       navigate(route);
     } finally {
       setSwitchingId('');
@@ -40,6 +49,90 @@ export default function DashboardLayout({
 
   return (
     <div className="app-shell">
+      {/* Mobile Compact Header with 3-Dot Menu */}
+      <header className="mobile-header">
+        <div className="mobile-header__brand">
+          <div className="brand-icon brand-icon--sm">
+            <GraduationCap size={18} />
+          </div>
+          <div>
+            <strong>EduTrack</strong>
+            <span>{navItems.find((i) => i.id === activeTab)?.label || title}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="mobile-dots-btn"
+          aria-label="Open Navigation Menu"
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          {mobileMenuOpen ? <X size={20} /> : <MoreVertical size={20} />}
+        </button>
+      </header>
+
+      {mobileMenuOpen && (
+        <div className="mobile-menu-backdrop" onClick={() => setMobileMenuOpen(false)}>
+          <div className="mobile-menu-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="sidebar__user sidebar__user--row">
+              <img src={userAvatar} alt={user?.name || 'User'} className="avatar-thumb avatar-thumb--lg" />
+              <div style={{ minWidth: 0 }}>
+                <div className="sidebar__role">
+                  <ShieldCheck size={13} />
+                  <span>{user?.role?.replace('_', ' ')}</span>
+                </div>
+                <p className="sidebar__name">{user?.name || 'Authenticated User'}</p>
+                <p className="sidebar__email">{user?.email}</p>
+              </div>
+            </div>
+
+            <p className="mobile-menu-label">All Sections</p>
+            <nav className="mobile-menu-nav">
+              {navItems.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-btn ${activeTab === item.id ? 'nav-btn--active' : ''}`}
+                  onClick={() => handleSelectTab(item.id)}
+                >
+                  <span className="nav-seq">{idx + 1}.</span>
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            {user?.role === 'super_admin' && (
+              <div className="portal-switcher" style={{ marginTop: 10 }}>
+                <p className="portal-switcher__title">
+                  <Sparkles size={13} /> Switch Demo Portal
+                </p>
+                <div className="portal-switcher__grid">
+                  {DEMO_PERSONAS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={switchingId === p.id}
+                      className={`portal-chip ${user?.role === p.id ? 'portal-chip--active' : ''}`}
+                      onClick={() => handlePersonaSwitch(p.id)}
+                    >
+                      {switchingId === p.id ? '...' : p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <button type="button" className="btn-logout" style={{ marginTop: 10, width: '100%' }} onClick={handleLogout}>
+              <LogOut size={16} />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop Sidebar */}
       <aside className="sidebar">
         <div className="sidebar__brand">
           <div className="brand-icon">
@@ -64,13 +157,14 @@ export default function DashboardLayout({
         </div>
 
         <nav className="sidebar__nav">
-          {navItems.map((item) => (
+          {navItems.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               className={`nav-btn ${activeTab === item.id ? 'nav-btn--active' : ''}`}
-              onClick={() => onTabChange?.(item.id)}
+              onClick={() => handleSelectTab(item.id)}
             >
+              <span className="nav-seq">{idx + 1}.</span>
               {item.icon}
               <span>{item.label}</span>
             </button>
@@ -107,7 +201,7 @@ export default function DashboardLayout({
       <main className="main-content">
         <header className="topbar">
           <div className="topbar__left">
-            {meta && <InstitutionCrest slug={institutionSlug} name={institutionName} size={54} />}
+            {meta && <InstitutionCrest slug={institutionSlug} name={institutionName} size={50} />}
             <div>
               <div className="topbar__title-row">
                 <h1>{title}</h1>

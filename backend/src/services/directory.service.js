@@ -68,7 +68,9 @@ export async function getMyStudentProfile({ tenantId, role, userId }) {
       `SELECT st.id, st.institution_id, st.enrollment_number, st.admission_date, st.photo_url,
               u.id AS user_id, u.name, u.email, u.status,
               d.code AS department_code, d.name AS department_name, d.program_name,
-              i.name AS institution_name, i.slug AS institution_slug
+              i.name AS institution_name, i.slug AS institution_slug,
+              COALESCE((SELECT c.duration_years FROM courses c WHERE c.department_id = d.id LIMIT 1), 4) AS duration_years,
+              COALESCE((SELECT c.name FROM courses c WHERE c.department_id = d.id LIMIT 1), d.program_name) AS course_name
        FROM students st
        JOIN users u ON u.id = st.user_id
        JOIN institutions i ON i.id = st.institution_id
@@ -79,7 +81,15 @@ export async function getMyStudentProfile({ tenantId, role, userId }) {
     if (res.rowCount === 0) {
       throw new AppError(404, 'Student profile not found');
     }
-    return res.rows[0];
+    const row = res.rows[0];
+    const admYear = new Date(row.admission_date).getFullYear();
+    const passoutYear = admYear + Number(row.duration_years || 4);
+    return {
+      ...row,
+      admission_year: admYear,
+      expected_passout_year: passoutYear,
+      batch_label: `${admYear}–${passoutYear}`,
+    };
   });
 }
 
