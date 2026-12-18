@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { GraduationCap, LogOut, MoreVertical, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { GraduationCap, KeyRound, LogOut, MoreVertical, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DEMO_PERSONAS, getInstitutionMeta } from '../data/aktuInstitutions.js';
 import { getAvatarDataUrl } from '../utils/avatar.js';
@@ -16,10 +17,14 @@ export default function DashboardLayout({
   onTabChange,
   children,
 }) {
-  const { user, logout, switchDemoPersona } = useAuth();
+  const { user, accessToken, logout, switchDemoPersona } = useAuth();
   const navigate = useNavigate();
   const [switchingId, setSwitchingId] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pwdModalOpen, setPwdModalOpen] = useState(false);
+  const [pwdForm, setPwdForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwdMsg, setPwdMsg] = useState({ type: '', text: '' });
+  const [pwdSaving, setPwdSaving] = useState(false);
 
   const meta = institutionSlug ? getInstitutionMeta(institutionSlug, institutionName) : null;
   const userAvatar = getAvatarDataUrl(user?.name || user?.email || 'User');
@@ -45,6 +50,38 @@ export default function DashboardLayout({
     } finally {
       setSwitchingId('');
     }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPwdMsg({ type: '', text: '' });
+    if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+      setPwdMsg({ type: 'error', text: 'New password and confirm password do not match.' });
+      return;
+    }
+    setPwdSaving(true);
+    try {
+      await apiRequest('/auth/change-password', {
+        method: 'POST',
+        token: accessToken,
+        body: {
+          currentPassword: pwdForm.currentPassword,
+          newPassword: pwdForm.newPassword,
+        },
+      });
+      setPwdMsg({ type: 'success', text: 'Password updated cleanly!' });
+      setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    } catch (err) {
+      setPwdMsg({ type: 'error', text: err.message || 'Could not update password' });
+    } finally {
+      setPwdSaving(false);
+    }
+  };
+
+  const openPwdModal = () => {
+    setMobileMenuOpen(false);
+    setPwdMsg({ type: '', text: '' });
+    setPwdModalOpen(true);
   };
 
   return (
@@ -124,10 +161,16 @@ export default function DashboardLayout({
               </div>
             )}
 
-            <button type="button" className="btn-logout" style={{ marginTop: 10, width: '100%' }} onClick={handleLogout}>
-              <LogOut size={16} />
-              <span>Sign Out</span>
-            </button>
+            <div className="sidebar__actions-stack">
+              <button type="button" className="btn-logout" style={{ width: '100%' }} onClick={openPwdModal}>
+                <KeyRound size={16} />
+                <span>Change Password</span>
+              </button>
+              <button type="button" className="btn-logout" style={{ width: '100%' }} onClick={handleLogout}>
+                <LogOut size={16} />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -192,10 +235,16 @@ export default function DashboardLayout({
           </div>
         )}
 
-        <button type="button" className="btn-logout" onClick={handleLogout}>
-          <LogOut size={16} />
-          <span>Sign Out</span>
-        </button>
+        <div className="sidebar__actions-stack">
+          <button type="button" className="btn-logout" onClick={openPwdModal}>
+            <KeyRound size={16} />
+            <span>Change Password</span>
+          </button>
+          <button type="button" className="btn-logout" onClick={handleLogout}>
+            <LogOut size={16} />
+            <span>Sign Out</span>
+          </button>
+        </div>
       </aside>
 
       <main className="main-content">
@@ -224,6 +273,63 @@ export default function DashboardLayout({
 
         <section className="content-area">{children}</section>
       </main>
+
+      {pwdModalOpen && (
+        <div className="modal-backdrop" onClick={() => setPwdModalOpen(false)}>
+          <div className="modal-card password-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-card__head">
+              <h3>
+                <KeyRound size={17} /> Change Account Password
+              </h3>
+              <button type="button" className="btn btn--sm btn--secondary" onClick={() => setPwdModalOpen(false)}>
+                Close
+              </button>
+            </div>
+            <p className="subtitle" style={{ marginBottom: 12 }}>
+              Account: <strong>{user?.email}</strong>
+            </p>
+            {pwdMsg.text && (
+              <div className={`alert ${pwdMsg.type === 'success' ? 'alert--success' : 'alert--error'}`}>
+                {pwdMsg.text}
+              </div>
+            )}
+            <form className="form" onSubmit={handlePasswordChange}>
+              <label className="field">
+                <span>Current Password</span>
+                <input
+                  type="password"
+                  required
+                  value={pwdForm.currentPassword}
+                  onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>New Password (min 8 chars)</span>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={pwdForm.newPassword}
+                  onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>Confirm New Password</span>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={pwdForm.confirmPassword}
+                  onChange={(e) => setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                />
+              </label>
+              <button type="submit" className="btn btn--primary" disabled={pwdSaving}>
+                {pwdSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

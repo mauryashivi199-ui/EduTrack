@@ -102,6 +102,7 @@ export async function createStudent({
   password,
   departmentId = null,
   enrollmentNumber,
+  admissionDate = null,
   ipAddress = null,
 }) {
   return createAccountWithProfile({
@@ -115,14 +116,76 @@ export async function createStudent({
     ipAddress,
     insertProfile: async (client, user) => {
       const res = await client.query(
-        `INSERT INTO students (institution_id, user_id, department_id, enrollment_number)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO students (institution_id, user_id, department_id, enrollment_number, admission_date)
+         VALUES ($1, $2, $3, $4, COALESCE($5::date, CURRENT_DATE))
          RETURNING id, institution_id, user_id, department_id, enrollment_number, admission_date, created_at`,
-        [tenantId, user.id, departmentId, enrollmentNumber]
+        [tenantId, user.id, departmentId, enrollmentNumber, admissionDate || null]
       );
       return res.rows[0];
     },
   });
+}
+
+export async function bulkCreateStudents({
+  tenantId,
+  actorRole,
+  actorUserId,
+  students = [],
+  ipAddress = null,
+}) {
+  const deptMap = await withTenantTransaction({ institutionId: tenantId, role: actorRole }, async (client) => {
+    const res = await client.query('SELECT id, UPPER(code) AS code FROM departments');
+    return new Map(res.rows.map((r) => [r.code, r.id]));
+  });
+
+  const created = [];
+  const errors = [];
+
+  for (let i = 0; i < students.length; i += 1) {
+    const row = students[i];
+    const resolvedDeptId =
+      row.departmentId ||
+      (row.departmentCode ? deptMap.get(String(row.departmentCode).trim().toUpperCase()) || null : null);
+
+    try {
+      const result = await createStudent({
+        tenantId,
+        actorRole,
+        actorUserId,
+        name: row.name,
+        email: row.email,
+        password: row.password,
+        departmentId: resolvedDeptId,
+        enrollmentNumber: row.enrollmentNumber,
+        admissionDate: row.admissionDate || null,
+        ipAddress,
+      });
+      created.push({
+        row: i + 1,
+        name: result.user.name,
+        email: result.user.email,
+        enrollmentNumber: result.profile.enrollment_number,
+      });
+    } catch (err) {
+      const reason =
+        err.code === '23505'
+          ? 'Duplicate email or enrollment number in this institution'
+          : err.message || 'Failed to enroll student';
+      errors.push({
+        row: i + 1,
+        email: row.email,
+        enrollmentNumber: row.enrollmentNumber,
+        error: reason,
+      });
+    }
+  }
+
+  return {
+    createdCount: created.length,
+    failedCount: errors.length,
+    created,
+    errors,
+  };
 }
 
 export async function updateStudent({

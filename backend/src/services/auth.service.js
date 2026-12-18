@@ -221,3 +221,54 @@ export async function logoutUser({ refreshToken }) {
     );
   });
 }
+
+export async function changeUserPassword({
+  userId,
+  institutionId = null,
+  role,
+  currentPassword,
+  newPassword,
+  ipAddress = null,
+}) {
+  if (currentPassword === newPassword) {
+    throw new AppError(400, 'New password must be different from current password');
+  }
+
+  return withTenantTransaction({ institutionId: institutionId || '', role }, async (client) => {
+    const res = await client.query(
+      'SELECT id, password_hash, status FROM users WHERE id = $1',
+      [userId]
+    );
+    if (res.rowCount === 0) {
+      throw new AppError(404, 'User account not found');
+    }
+    const user = res.rows[0];
+    if (user.status !== 'active') {
+      throw new AppError(403, 'User account is disabled');
+    }
+
+    const matches = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!matches) {
+      throw new AppError(401, 'Current password is incorrect');
+    }
+
+    const nextHash = await bcrypt.hash(newPassword, env.bcryptRounds);
+    await client.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [
+      nextHash,
+      userId,
+    ]);
+
+    await client.query(
+      'UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL',
+      [userId]
+    );
+
+    await client.query(
+      `INSERT INTO audit_logs (institution_id, actor_user_id, action, resource_type, resource_id, ip_address)
+       VALUES ($1, $2, 'auth.password_changed', 'user', $2, $3)`,
+      [institutionId, userId, ipAddress]
+    );
+
+    return { updated: true };
+  });
+}

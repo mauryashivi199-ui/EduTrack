@@ -1,5 +1,6 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
+  changeUserPassword,
   loginUser,
   logoutUser,
   refreshSession,
@@ -34,4 +35,16 @@ export const logout = asyncHandler(async (req, res) => {
 
 export const me = asyncHandler(async (req, res) => {
   res.status(200).json({ user: req.user });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const result = await changeUserPassword({
+    userId: req.user.id,
+    institutionId: req.user.institutionId,
+    role: req.user.role,
+    currentPassword: req.body.currentPassword,
+    newPassword: req.body.newPassword,
+    ipAddress: req.ip,
+  });
+  res.status(200).json(result);
 });

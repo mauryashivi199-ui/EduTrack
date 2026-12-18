@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { login, logout, me, refresh, register } from '../controllers/auth.controller.js';
+import { changePassword, login, logout, me, refresh, register } from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 
@@ -31,10 +31,16 @@ const refreshSchema = z.object({
   refreshToken: z.string().min(20),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(128),
+});
+
 router.post('/institutions/register', validate(registerInstitutionSchema), register);
 router.post('/login', validate(loginSchema), login);
 router.post('/refresh', validate(refreshSchema), refresh);
 router.post('/logout', validate(refreshSchema), logout);
+router.post('/change-password', authenticate, validate(changePasswordSchema), changePassword);
 router.get('/me', authenticate, me);
 
 export default router;

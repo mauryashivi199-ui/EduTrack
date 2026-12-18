@@ -78,7 +78,20 @@ export default function InstitutionAdminDashboard() {
   const [courseForm, setCourseForm] = useState({ departmentId: '', name: '', code: '', durationYears: 4 });
   const [subjectForm, setSubjectForm] = useState({ courseId: '', name: '', code: '', credits: 4 });
   const [allocForm, setAllocForm] = useState({ facultyId: '', subjectId: '', sectionId: '', academicSessionId: '' });
-  const [studentForm, setStudentForm] = useState({ name: '', email: '', password: '', departmentId: '', enrollmentNumber: '' });
+  const [studentForm, setStudentForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    departmentId: '',
+    enrollmentNumber: '',
+    admissionDate: '',
+  });
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkCsvText, setBulkCsvText] = useState(
+    'name,email,enrollmentNumber,departmentCode,password,admissionDate\nRiya Verma,riya.verma@mgimt.edu.in,2306490100045,CSE-AI,Student@123,2023-08-14'
+  );
+  const [bulkReport, setBulkReport] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
   const [facultyForm, setFacultyForm] = useState({
     name: '',
     email: '',
@@ -219,6 +232,75 @@ export default function InstitutionAdminDashboard() {
   useEffect(() => {
     loadAll();
   }, [targetInstitutionId]);
+
+  const parseCsvStudents = (rawText) => {
+    const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return [];
+    const firstCols = lines[0].split(',').map((c) => c.trim().toLowerCase());
+    const hasHeader = firstCols.includes('email') || firstCols.includes('name');
+    const headers = hasHeader
+      ? firstCols
+      : ['name', 'email', 'enrollmentnumber', 'departmentcode', 'password', 'admissiondate'];
+    const dataLines = hasHeader ? lines.slice(1) : lines;
+
+    return dataLines
+      .map((line) => {
+        const cols = line.split(',').map((c) => c.trim());
+        const getCol = (key, fallbackIdx) => {
+          const idx = headers.indexOf(key.toLowerCase());
+          return (idx >= 0 ? cols[idx] : cols[fallbackIdx]) || '';
+        };
+        const admissionDateRaw = getCol('admissiondate', 5);
+        return {
+          name: getCol('name', 0),
+          email: getCol('email', 1),
+          enrollmentNumber: getCol('enrollmentnumber', 2),
+          departmentCode: getCol('departmentcode', 3) || null,
+          password: getCol('password', 4) || 'Student@123',
+          admissionDate: /^\d{4}-\d{2}-\d{2}$/.test(admissionDateRaw) ? admissionDateRaw : null,
+        };
+      })
+      .filter((row) => row.name && row.email && row.enrollmentNumber);
+  };
+
+  const handleBulkCsvFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setBulkCsvText(text);
+    setBulkReport(null);
+  };
+
+  const handleBulkImportSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    setBulkReport(null);
+    const parsed = parseCsvStudents(bulkCsvText);
+    if (parsed.length === 0) {
+      setError('No valid CSV rows found. Include columns: name,email,enrollmentNumber,departmentCode,password,admissionDate');
+      return;
+    }
+    setBulkLoading(true);
+    try {
+      const res = await apiRequest('/students/bulk', {
+        method: 'POST',
+        token: accessToken,
+        institutionId: targetInstitutionId,
+        body: { students: parsed },
+      });
+      setBulkReport(res);
+      setSuccessMsg(`Imported ${res.createdCount} student(s)${res.failedCount ? `, ${res.failedCount} skipped` : ''}.`);
+      await loadAll();
+    } catch (err) {
+      setError(err.message || 'Bulk CSV import failed');
+    } finally {
+      setBulkLoading(false);
+    }
+  };
 
   const runMutation = async (path, method, body, message) => {
     setError('');
@@ -690,11 +772,22 @@ export default function InstitutionAdminDashboard() {
                 await runMutation(
                   '/students',
                   'POST',
-                  { ...studentForm, departmentId: studentForm.departmentId || null },
+                  {
+                    ...studentForm,
+                    departmentId: studentForm.departmentId || null,
+                    admissionDate: studentForm.admissionDate || null,
+                  },
                   'Student enrolled.'
                 )
               ) {
-                setStudentForm({ name: '', email: '', password: '', departmentId: '', enrollmentNumber: '' });
+                setStudentForm({
+                  name: '',
+                  email: '',
+                  password: '',
+                  departmentId: '',
+                  enrollmentNumber: '',
+                  admissionDate: '',
+                });
               }
             }}
           >
@@ -721,10 +814,16 @@ export default function InstitutionAdminDashboard() {
               ))}
             </select>
             <input
-              placeholder="Enrollment No."
+              placeholder="Enrollment / Roll No."
               required
               value={studentForm.enrollmentNumber}
               onChange={(e) => setStudentForm((p) => ({ ...p, enrollmentNumber: e.target.value }))}
+            />
+            <input
+              type="date"
+              title="Admission Date (optional)"
+              value={studentForm.admissionDate}
+              onChange={(e) => setStudentForm((p) => ({ ...p, admissionDate: e.target.value }))}
             />
             <input
               type="password"
@@ -735,7 +834,66 @@ export default function InstitutionAdminDashboard() {
               onChange={(e) => setStudentForm((p) => ({ ...p, password: e.target.value }))}
             />
             <button type="submit" className="btn btn--primary">Enroll Student</button>
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => setBulkOpen((prev) => !prev)}
+            >
+              <FileSpreadsheet size={15} /> {bulkOpen ? 'Hide Bulk CSV' : 'Bulk CSV Import'}
+            </button>
           </form>
+
+          {bulkOpen && (
+            <form className="bulk-csv-box" onSubmit={handleBulkImportSubmit}>
+              <div className="bulk-csv-box__head">
+                <div>
+                  <h4>Bulk Import Students via CSV</h4>
+                  <p className="subtitle">
+                    Columns: <code>name,email,enrollmentNumber,departmentCode,password,admissionDate</code>
+                  </p>
+                </div>
+                <div className="filter-pills">
+                  <label className="btn btn--sm btn--secondary" style={{ cursor: 'pointer' }}>
+                    Choose .CSV File
+                    <input type="file" accept=".csv,text/csv" hidden onChange={handleBulkCsvFile} />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--secondary"
+                    onClick={() =>
+                      downloadCsv(
+                        'edutrack-students-template.csv',
+                        ['name', 'email', 'enrollmentNumber', 'departmentCode', 'password', 'admissionDate'],
+                        [['Riya Verma', 'riya.verma@college.edu.in', '2306490100045', 'CSE-AI', 'Student@123', '2023-08-14']]
+                      )
+                    }
+                  >
+                    <Download size={14} /> Sample CSV
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={4}
+                className="bulk-csv-textarea"
+                value={bulkCsvText}
+                onChange={(e) => setBulkCsvText(e.target.value)}
+              />
+              <div className="bulk-csv-box__foot">
+                <span className="subtitle">
+                  Ready rows detected: <strong>{parseCsvStudents(bulkCsvText).length}</strong>
+                </span>
+                <button type="submit" className="btn btn--primary btn--sm" disabled={bulkLoading}>
+                  {bulkLoading ? 'Importing...' : 'Import Students Now'}
+                </button>
+              </div>
+              {bulkReport && bulkReport.errors?.length > 0 && (
+                <div className="alert alert--error" style={{ marginTop: 8 }}>
+                  Skipped {bulkReport.failedCount} row(s):{' '}
+                  {bulkReport.errors.map((err) => `Row ${err.row} (${err.email}: ${err.error})`).join(' · ')}
+                </div>
+              )}
+            </form>
+          )}
 
           <div className="table-wrap">
             <table className="table">

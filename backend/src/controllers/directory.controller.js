@@ -1,5 +1,6 @@
 import { asyncHandler } from '../utils/errors.js';
 import {
+  bulkCreateStudents,
   createFaculty,
   createStudent,
   createSubjectAllocation,
@@ -37,6 +38,17 @@ export const postStudent = asyncHandler(async (req, res) => {
     ipAddress: req.ip,
   });
   res.status(201).json(student);
+});
+
+export const postStudentsBulk = asyncHandler(async (req, res) => {
+  const result = await bulkCreateStudents({
+    tenantId: req.tenantId,
+    actorRole: req.user.role,
+    actorUserId: req.user.id,
+    students: req.body.students,
+    ipAddress: req.ip,
+  });
+  res.status(201).json(result);
 });
 
 export const patchStudent = asyncHandler(async (req, res) => {
