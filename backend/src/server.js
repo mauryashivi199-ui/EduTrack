@@ -1,6 +1,8 @@
 import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { assertProductionSecrets, env } from './config/env.js';
 import { logger } from './utils/logger.js';
+
+assertProductionSecrets();
 
 const app = createApp();
 
